@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Offline Checklist · Jessa Tools</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://unpkg.com/lucide@latest">
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js">
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.5.31/dist/jspdf.plugin.autotable.min.js">
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            transition: background 0.3s ease, color 0.2s ease;
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        :root {
+            --primary: #22c55e;
+            --primary-soft: #4ade80;
+            --primary-glow: rgba(34, 197, 94, 0.20);
+            --primary-dark: #16a34a;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg: #ffffff;
+            --text: #0a0c12;
+            --text-muted: #4b5563;
+            --card: #ffffff;
+            --card-border: rgba(0, 0, 0, 0.05);
+            --card-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.02);
+            --icon-bg: #f0fdf4;
+            --input-border: #e2e8f0;
+            --input-focus: #22c55e;
+            --navbar-bg: rgba(255, 255, 255, 0.85);
+            --footer-border: #e5e7eb;
+            --section-bg: rgba(34, 197, 94, 0.04);
+            --checkbox-empty: #4b5563;
+        }
+
+        body.dark {
+            --bg: #0f172a;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --card: #1e293b;
+            --card-border: #334155;
+            --card-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.4);
+            --icon-bg: #14532d;
+            --input-border: #334155;
+            --input-focus: #4ade80;
+            --navbar-bg: rgba(15, 23, 42, 0.9);
+            --footer-border: #1e293b;
+            --section-bg: rgba(34, 197, 94, 0.06);
+            --checkbox-empty: #94a3b8;
+        }
+
+        .navbar {
+            position: sticky;
+            top: 0;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            background: var(--navbar-bg);
+            border-bottom: 1px solid var(--card-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 8%;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.7rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--primary);
+        }
+        .logo svg {
+            width: 30px;
+            height: 30px;
+            stroke-width: 2.5;
+        }
+
+        .toggle {
+            background: var(--card);
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 40px;
+            cursor: pointer;
+            border: 1px solid var(--card-border);
+            transition: 0.25s;
+            color: var(--text);
+        }
+        .toggle:hover {
+            background: var(--icon-bg);
+            border-color: var(--primary);
+            transform: scale(0.96);
+        }
+
+        .container {
+            max-width: 720px;
+            margin: 32px auto;
+            padding: 0 20px;
+            width: 100%;
+            flex: 1;
+        }
+
+        .tool-header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+        .tool-header h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 4px;
+        }
+        .tool-header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .main-card {
+            background: var(--card);
+            border-radius: 32px;
+            border: 2px solid var(--primary);
+            padding: 28px 24px;
+            box-shadow: var(--card-shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .form-group label {
+            font-weight: 600;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text);
+        }
+        .form-group input {
+            padding: 10px 14px;
+            border-radius: 14px;
+            border: 2px solid var(--input-border);
+            background: var(--bg);
+            color: var(--text);
+            font-weight: 500;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: inherit;
+            width: 100%;
+        }
+        .form-group input:focus {
+            border-color: var(--primary);
+        }
+
+        .section-divider {
+            border: none;
+            border-top: 2px dashed var(--card-border);
+            margin: 2px 0 6px 0;
+        }
+
+        .section-label {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 2px;
+            flex-wrap: wrap;
+        }
+        .section-label .badge-count {
+            font-weight: 400;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-left: auto;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .stat-card {
+            background: var(--section-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 12px 10px;
+            text-align: center;
+        }
+        .stat-card .stat-icon {
+            margin-bottom: 2px;
+            display: flex;
+            justify-content: center;
+        }
+        .stat-card .stat-label {
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+        .stat-card .stat-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text);
+        }
+        .stat-card.total .stat-value {
+            color: var(--primary);
+        }
+        .stat-card.offline .stat-value {
+            color: var(--warning);
+        }
+
+        .add-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .add-row input {
+            flex: 1;
+            padding: 10px 14px;
+            border-radius: 14px;
+            border: 2px solid var(--input-border);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 0.9rem;
+            outline: none;
+            font-family: inherit;
+        }
+        .add-row input:focus {
+            border-color: var(--primary);
+        }
+        .add-row .add-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.85rem;
+            font-family: inherit;
+            white-space: nowrap;
+            transition: 0.2s;
+        }
+        .add-row .add-btn:hover {
+            background: var(--primary-dark);
+        }
+        .add-row .add-btn:active {
+            transform: scale(0.95);
+        }
+
+        .checklist-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .checklist-grid::-webkit-scrollbar {
+            width: 4px;
+        }
+        .checklist-grid::-webkit-scrollbar-track {
+            background: var(--card-border);
+            border-radius: 10px;
+        }
+        .checklist-grid::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 10px;
+        }
+
+        .checklist-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            background: var(--bg);
+            border-radius: 14px;
+            border: 1px solid var(--card-border);
+            transition: 0.2s;
+            animation: slideIn 0.2s ease;
+        }
+        .checklist-item:hover {
+            border-color: var(--primary-soft);
+            background: var(--section-bg);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-6px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .checklist-item .offline-box {
+            width: 22px;
+            height: 22px;
+            border-radius: 4px;
+            border: 2px solid var(--checkbox-empty);
+            background: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .checklist-item .check-label {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text);
+            flex: 1;
+            word-break: break-word;
+        }
+
+        .checklist-item .item-index {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            min-width: 24px;
+        }
+
+        .checklist-item .delete-item-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 4px 6px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            transition: 0.2s;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: inherit;
+            opacity: 0.3;
+        }
+        .checklist-item .delete-item-btn:hover {
+            color: var(--danger);
+            background: rgba(239, 68, 68, 0.1);
+            opacity: 1;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px 16px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+        .empty-state i {
+            display: block;
+            margin-bottom: 10px;
+            opacity: 0.3;
+        }
+
+        .offline-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--warning);
+            color: white;
+            padding: 4px 14px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            margin-left: 8px;
+        }
+        body.dark .offline-badge {
+            color: #0f172a;
+        }
+
+        .buttons-row {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 11px 26px;
+            border-radius: 40px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+            font-size: 0.95rem;
+            font-family: inherit;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px var(--primary-glow);
+        }
+        .btn-primary:active {
+            transform: scale(0.97);
+        }
+        .btn-secondary {
+            background: none;
+            border: 1px solid var(--card-border);
+            color: var(--text-muted);
+            padding: 11px 26px;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            font-family: inherit;
+        }
+        .btn-secondary:hover {
+            background: var(--card-border);
+            color: var(--text);
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: auto;
+            padding: 24px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--footer-border);
+        }
+        .footer span {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .list-actions {
+            display: flex;
+            gap: 8px;
+            margin-left: auto;
+        }
+        .list-actions button {
+            background: none;
+            border: 1px solid var(--card-border);
+            border-radius: 30px;
+            padding: 4px 12px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-family: inherit;
+        }
+        .list-actions button:hover {
+            background: var(--card-border);
+            color: var(--text);
+        }
+        .list-actions button.clear-btn:hover {
+            border-color: var(--danger);
+            color: var(--danger);
+            background: var(--danger-bg);
+        }
+
+        @media (max-width: 600px) {
+            .navbar {
+                padding: 12px 5%;
+            }
+            .logo {
+                font-size: 1.4rem;
+            }
+            .container {
+                margin: 20px auto;
+                padding: 0 14px;
+            }
+            .tool-header h1 {
+                font-size: 1.8rem;
+            }
+            .main-card {
+                padding: 18px 14px;
+                border-radius: 24px;
+                gap: 16px;
+            }
+            .stats-row {
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+            .stat-card .stat-value {
+                font-size: 1.2rem;
+            }
+            .add-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .add-row .add-btn {
+                justify-content: center;
+                padding: 12px;
+            }
+            .buttons-row .btn-primary,
+            .buttons-row .btn-secondary {
+                flex: 1;
+                justify-content: center;
+                padding: 12px 16px;
+                font-size: 0.9rem;
+            }
+            .checklist-item {
+                padding: 8px 12px;
+                gap: 10px;
+            }
+            .checklist-item .check-label {
+                font-size: 0.85rem;
+            }
+            .list-actions button {
+                font-size: 0.65rem;
+                padding: 3px 10px;
+            }
+            .offline-badge {
+                font-size: 0.6rem;
+                padding: 2px 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="logo"><i data-lucide="layout-template"></i> Jessa Tools</div>
+        <div class="toggle" onclick="toggleMode()" aria-label="Toggle theme"><i data-lucide="moon" id="theme-icon"></i></div>
+    </nav>
+
+    <main class="container">
+        <div class="tool-header">
+            <h1> Offline Checklist</h1>
+            <p>Create your list, download PDF with empty boxes print and tick with a pen</p>
+        </div>
+
+        <div class="main-card">
+            <!-- List Name -->
+            <div class="form-group">
+                <label for="listName"><i data-lucide="pencil"></i> List Name <span style="font-weight:400;color:var(--text-muted);font-size:0.75rem;">(required for PDF)</span></label>
+                <input type="text" id="listName" placeholder="e.g. Packing List, Groceries, Tasks" value="My Checklist" />
+            </div>
+
+            <!-- Stats -->
+            <div class="stats-row">
+                <div class="stat-card total">
+                    <div class="stat-icon"><i data-lucide="list" style="color:var(--primary);width:20px;height:20px;"></i></div>
+                    <div class="stat-label">Total Items</div>
+                    <div class="stat-value" id="totalItems">0</div>
+                </div>
+                <div class="stat-card offline">
+                    <div class="stat-icon"><i data-lucide="printer" style="color:var(--warning);width:20px;height:20px;"></i></div>
+                    <div class="stat-label">Printable</div>
+                    <div class="stat-value" style="font-size:0.8rem;font-weight:600;color:var(--warning);">✓ Empty Boxes</div>
+                </div>
+            </div>
+
+            <!-- Add Item -->
+            <hr class="section-divider" />
+            <div class="section-label">
+                <i data-lucide="plus-circle"></i> Add Item
+                <span class="offline-badge"><i data-lucide="printer" style="width:14px;height:14px;"></i> Offline Mode</span>
+            </div>
+            <div class="add-row">
+                <input type="text" id="newItemInput" placeholder="Enter item name…" />
+                <button class="add-btn" id="addItemBtn"><i data-lucide="plus"></i> Add</button>
+            </div>
+
+            <!-- Checklist -->
+            <hr class="section-divider" />
+            <div class="section-label">
+                <span><i data-lucide="clipboard-list"></i> Items</span>
+                <span class="badge-count" id="itemCount">(0 items)</span>
+                <div class="list-actions">
+                    <button id="sortBtn"><i data-lucide="arrow-up-down"></i> Sort</button>
+                    <button id="clearAllBtn" class="clear-btn"><i data-lucide="trash-2"></i> Clear All</button>
+                </div>
+            </div>
+            <div id="checklistContainer" class="checklist-grid">
+                <!-- rendered by JS -->
+            </div>
+
+            <!-- Buttons -->
+            <div class="buttons-row">
+                <button class="btn-primary" id="downloadPdfBtn"><i data-lucide="file-text"></i> Download PDF</button>
+                <button class="btn-secondary" id="resetBtn"><i data-lucide="rotate-ccw"></i> Reset All</button>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        &copy; 2026 Jessa Tools &middot; Designed by <span>Jessa Mae &amp; Muwonge Derrick</span>
+    </footer>
+
+    <script>
+        (function() {
+            'use strict';
+
+            function initIcons() {
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            }
+
+            // ─── theme ───
+            window.toggleMode = function() {
+                document.body.classList.toggle('dark');
+                const icon = document.getElementById('theme-icon');
+                const isDark = document.body.classList.contains('dark');
+                icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+                localStorage.setItem('jessa_theme', isDark ? 'dark' : 'light');
+                initIcons();
+            };
+
+            const savedTheme = localStorage.getItem('jessa_theme');
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark');
+                document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+            } else if (savedTheme === 'light') {
+                document.body.classList.remove('dark');
+            } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.body.classList.add('dark');
+                document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+            }
+
+            // ─── DOM refs ───
+            const listNameInput = document.getElementById('listName');
+            const newItemInput = document.getElementById('newItemInput');
+            const addBtn = document.getElementById('addItemBtn');
+            const checklistContainer = document.getElementById('checklistContainer');
+            const totalItemsEl = document.getElementById('totalItems');
+            const itemCount = document.getElementById('itemCount');
+            const sortBtn = document.getElementById('sortBtn');
+            const clearAllBtn = document.getElementById('clearAllBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const downloadBtn = document.getElementById('downloadPdfBtn');
+
+            // ─── state ───
+            let items = [];
+            let nextId = 0;
+            let sortAsc = true;
+
+            // ─── load from localStorage ───
+            function loadState() {
+                try {
+                    const raw = localStorage.getItem('jessa_offline_checklist');
+                    if (raw) {
+                        const data = JSON.parse(raw);
+                        if (Array.isArray(data.items)) {
+                            items = data.items;
+                            nextId = data.nextId || 0;
+                        }
+                        if (data.listName) listNameInput.value = data.listName;
+                        if (typeof data.sortAsc === 'boolean') sortAsc = data.sortAsc;
+                    }
+                } catch (_) { /* ignore */ }
+            }
+
+            function saveState() {
+                try {
+                    localStorage.setItem('jessa_offline_checklist', JSON.stringify({
+                        items: items,
+                        nextId: nextId,
+                        listName: listNameInput.value,
+                        sortAsc: sortAsc
+                    }));
+                } catch (_) { /* ignore */ }
+            }
+
+            // ─── render ───
+            function renderItems() {
+                const sorted = [...items];
+                if (sortAsc) {
+                    sorted.sort((a, b) => a.text.localeCompare(b.text));
+                } else {
+                    sorted.sort((a, b) => b.text.localeCompare(a.text));
+                }
+                sorted.sort((a, b) => {
+                    if (a.text === b.text) return a.id - b.id;
+                    return sortAsc ? a.text.localeCompare(b.text) : b.text.localeCompare(a.text);
+                });
+
+                checklistContainer.innerHTML = '';
+
+                if (sorted.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'empty-state';
+                    empty.innerHTML = `
+                        <i data-lucide="inbox" style="width:48px;height:48px;margin:0 auto 12px;display:block;opacity:0.3;"></i>
+                        <p>Your checklist is empty. Add items above!</p>
+                    `;
+                    checklistContainer.appendChild(empty);
+                    initIcons();
+                    updateStats();
+                    return;
+                }
+
+                sorted.forEach((item, idx) => {
+                    const div = document.createElement('div');
+                    div.className = 'checklist-item';
+                    div.dataset.id = item.id;
+
+                    const indexSpan = document.createElement('span');
+                    indexSpan.className = 'item-index';
+                    indexSpan.textContent = `${idx + 1}.`;
+
+                    // Empty box — just a border, no characters inside
+                    const box = document.createElement('div');
+                    box.className = 'offline-box';
+
+                    const label = document.createElement('span');
+                    label.className = 'check-label';
+                    label.textContent = item.text;
+
+                    const del = document.createElement('button');
+                    del.className = 'delete-item-btn';
+                    del.innerHTML = '×';
+                    del.setAttribute('aria-label', 'Delete item');
+                    del.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        deleteItem(item.id);
+                    });
+
+                    div.appendChild(indexSpan);
+                    div.appendChild(box);
+                    div.appendChild(label);
+                    div.appendChild(del);
+                    checklistContainer.appendChild(div);
+                });
+
+                initIcons();
+                updateStats();
+                saveState();
+            }
+
+            function updateStats() {
+                const total = items.length;
+                totalItemsEl.textContent = total;
+                itemCount.textContent = `(${total} items)`;
+            }
+
+            // ─── actions ───
+            function addItem() {
+                const text = newItemInput.value.trim();
+                if (!text) {
+                    newItemInput.style.borderColor = 'var(--danger)';
+                    setTimeout(() => { newItemInput.style.borderColor = ''; }, 800);
+                    newItemInput.focus();
+                    return;
+                }
+                items.push({ id: nextId++, text: text });
+                newItemInput.value = '';
+                newItemInput.focus();
+                renderItems();
+                checklistContainer.scrollTop = checklistContainer.scrollHeight;
+            }
+
+            function deleteItem(id) {
+                items = items.filter(i => i.id !== id);
+                renderItems();
+            }
+
+            function clearAll() {
+                if (items.length === 0) return;
+                if (!confirm('Delete all items?')) return;
+                items = [];
+                renderItems();
+                saveState();
+            }
+
+            function toggleSort() {
+                sortAsc = !sortAsc;
+                renderItems();
+            }
+
+            function resetAll() {
+                if (items.length === 0 && listNameInput.value === 'My Checklist') return;
+                if (!confirm('Reset everything? This will delete all items and reset the list name.')) return;
+                items = [];
+                nextId = 0;
+                listNameInput.value = 'My Checklist';
+                sortAsc = true;
+                renderItems();
+                saveState();
+                newItemInput.focus();
+            }
+
+            // ─── PDF export ───
+            function downloadPDF() {
+                const listName = listNameInput.value.trim() || 'My Checklist';
+                const dateStr = new Date().toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                });
+
+                if (typeof window.jspdf === 'undefined') {
+                    alert('PDF library failed to load. Please check your internet connection.');
+                    return;
+                }
+
+                const total = items.length;
+                const sorted = [...items];
+                sorted.sort((a, b) => a.text.localeCompare(b.text));
+
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+                const pageWidth = doc.internal.pageSize.getWidth();
+                const margin = 18;
+                let y = 18;
+
+                // ─── TITLE & DATE ONLY (no extra text) ───
+                doc.setFontSize(24);
+                doc.setTextColor(34, 197, 94);
+                doc.text(listName, margin, y);
+                y += 12;
+
+                doc.setFontSize(11);
+                doc.setTextColor(80);
+                doc.text(`Generated: ${dateStr}  |  Total: ${total} items`, margin, y);
+                y += 10;
+
+                doc.setDrawColor(34, 197, 94);
+                doc.setLineWidth(0.5);
+                doc.line(margin, y, pageWidth - margin, y);
+                y += 10;
+
+                if (items.length === 0) {
+                    doc.setFontSize(11);
+                    doc.setTextColor(150);
+                    doc.text('No items in this list.', margin, y);
+                    y += 10;
+                } else {
+                    const tableData = sorted.map((item, i) => [
+                        (i + 1).toString(),
+                        item.text,
+                        '' // ⚠️ EMPTY — the box will be drawn with doc.rect()
+                    ]);
+
+                    // ─── AUTO TABLE WITH didDrawCell ───
+                    if (typeof doc.autoTable === 'function') {
+                        doc.autoTable({
+                            startY: y,
+                            head: [
+                                ['#', 'Item', ' ']
+                            ],
+                            body: tableData,
+                            margin: { left: margin },
+                            theme: 'grid',
+                            headStyles: {
+                                fillColor: [34, 197, 94],
+                                textColor: [255, 255, 255],
+                                fontStyle: 'bold',
+                                halign: 'center'
+                            },
+                            styles: { fontSize: 10, cellPadding: 4 },
+                            columnStyles: {
+                                0: { cellWidth: 14, halign: 'center' },
+                                1: { cellWidth: 'auto' },
+                                2: { cellWidth: 22, halign: 'center' }
+                            },
+                            // ─── Draw empty box in Tick column ───
+                            didDrawCell: function(data) {
+                                if (data.column.index === 2 && data.section === 'body') {
+                                    const x = data.cell.x + 2.5;
+                                    const y = data.cell.y + 2.5;
+                                    const w = data.cell.width - 5;
+                                    const h = data.cell.height - 5;
+                                    doc.rect(x, y, w, h);
+                                }
+                            },
+                            didDrawPage: function(data) {
+                                const pageCount = doc.internal.getNumberOfPages();
+                                for (let i = 1; i <= pageCount; i++) {
+                                    doc.setPage(i);
+                                    doc.setFontSize(8);
+                                    doc.setTextColor(150);
+                                    const footer = 'Jessa Tools · Offline Checklist';
+                                    const fw = doc.getTextWidth(footer);
+                                    doc.text(footer, (pageWidth - fw) / 2, doc.internal.pageSize.getHeight() -
+                                        8);
+                                }
+                            }
+                        });
+                        y = doc.lastAutoTable.finalY + 12;
+                    } else {
+                        // ─── FALLBACK: manual table ───
+                        doc.setFontSize(9);
+                        doc.setTextColor(0);
+                        const col1 = margin;
+                        const col2 = margin + 16;
+                        const col3 = pageWidth - margin - 28;
+                        let rowY = y;
+
+                        // Header
+                        doc.setFont('helvetica', 'bold');
+                        doc.text('#', col1, rowY);
+                        doc.text('Item', col2, rowY);
+                        doc.text(' ', col3, rowY);
+                        doc.setFont('helvetica', 'normal');
+                        rowY += 6;
+                        doc.setDrawColor(200);
+                        doc.line(margin, rowY - 2, pageWidth - margin, rowY - 2);
+                        rowY += 4;
+
+                        // Body
+                        tableData.forEach(row => {
+                            doc.text(row[0], col1, rowY);
+                            doc.text(row[1], col2, rowY);
+                            // Draw empty box
+                            const boxX = col3 - 5;
+                            const boxY = rowY - 4;
+                            doc.rect(boxX, boxY, 10, 8);
+                            rowY += 7;
+                            if (rowY > doc.internal.pageSize.getHeight() - 20) {
+                                doc.addPage();
+                                rowY = 20;
+                            }
+                        });
+                        y = rowY + 10;
+                    }
+                }
+
+                // Footer
+                const footerText = 'Generated by Jessa Tools · Offline Checklist';
+                doc.setFontSize(8);
+                doc.setTextColor(150);
+                const fw = doc.getTextWidth(footerText);
+                doc.text(footerText, (pageWidth - fw) / 2, doc.internal.pageSize.getHeight() - 10);
+
+                const fileName = listName.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'checklist';
+                doc.save(`${fileName}.pdf`);
+            }
+
+            // ─── event binding ───
+            addBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                addItem();
+            });
+            newItemInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') { e.preventDefault();
+                    addItem(); }
+            });
+
+            sortBtn.addEventListener('click', toggleSort);
+            clearAllBtn.addEventListener('click', clearAll);
+            resetBtn.addEventListener('click', resetAll);
+            downloadBtn.addEventListener('click', downloadPDF);
+            listNameInput.addEventListener('change', saveState);
+
+            // ─── init ───
+            loadState();
+            renderItems();
+            newItemInput.focus();
+            initIcons();
+
+            document.addEventListener('lucide-loaded', initIcons);
+            if (document.readyState === 'complete') { initIcons(); } else { window.addEventListener('load', initIcons); }
+
+        })();
+    </script>
+</body>
+</html>

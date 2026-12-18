@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>List Maker · Jessa Tools</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://unpkg.com/lucide@latest">
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js">
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.5.31/dist/jspdf.plugin.autotable.min.js">
+    </script>
+    <style>
+        /* ── reset & base ── */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            transition: background 0.3s ease, color 0.2s ease;
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        :root {
+            --primary: #22c55e;
+            --primary-soft: #4ade80;
+            --primary-glow: rgba(34, 197, 94, 0.20);
+            --primary-dark: #16a34a;
+            --danger: #ef4444;
+            --danger-bg: #fef2f2;
+            --bg: #ffffff;
+            --text: #0a0c12;
+            --text-muted: #4b5563;
+            --card: #ffffff;
+            --card-border: rgba(0, 0, 0, 0.05);
+            --card-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.02);
+            --icon-bg: #f0fdf4;
+            --input-border: #e2e8f0;
+            --input-focus: #22c55e;
+            --navbar-bg: rgba(255, 255, 255, 0.85);
+            --stat-card-bg: #f9fafb;
+            --footer-border: #e5e7eb;
+            --checkbox-border: #d1d5db;
+            --completed-color: #22c55e;
+            --item-hover: rgba(34, 197, 94, 0.06);
+        }
+
+        body.dark {
+            --bg: #0f172a;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --card: #1e293b;
+            --card-border: #334155;
+            --card-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.4);
+            --icon-bg: #14532d;
+            --input-border: #334155;
+            --input-focus: #4ade80;
+            --navbar-bg: rgba(15, 23, 42, 0.9);
+            --danger-bg: #7f1d1d;
+            --stat-card-bg: #1e293b;
+            --footer-border: #1e293b;
+            --checkbox-border: #4b5563;
+            --completed-color: #4ade80;
+            --item-hover: rgba(34, 197, 94, 0.08);
+        }
+
+        /* ── navbar ── */
+        .navbar {
+            position: sticky;
+            top: 0;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            background: var(--navbar-bg);
+            border-bottom: 1px solid var(--card-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 8%;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.7rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--primary);
+        }
+        .logo svg {
+            width: 30px;
+            height: 30px;
+            stroke-width: 2.5;
+        }
+
+        .toggle {
+            background: var(--card);
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 40px;
+            cursor: pointer;
+            border: 1px solid var(--card-border);
+            transition: 0.25s;
+            color: var(--text);
+        }
+        .toggle:hover {
+            background: var(--icon-bg);
+            border-color: var(--primary);
+            transform: scale(0.96);
+        }
+
+        /* ── container ── */
+        .container {
+            max-width: 650px;
+            margin: 40px auto;
+            padding: 0 20px;
+            width: 100%;
+            flex: 1;
+        }
+
+        .tool-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        .tool-header h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+        .tool-header p {
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+
+        /* ── main card ── */
+        .main-card {
+            background: var(--card);
+            border-radius: 32px;
+            border: 2px solid var(--primary);
+            padding: 32px 28px;
+            box-shadow: var(--card-shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* ── meta row ── */
+        .meta-row {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .meta-field {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .meta-field label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text);
+        }
+        .meta-field input,
+        .meta-field select {
+            padding: 12px 16px;
+            border-radius: 16px;
+            border: 2px solid var(--input-border);
+            background: var(--bg);
+            color: var(--text);
+            font-weight: 600;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: inherit;
+            appearance: auto;
+        }
+        .meta-field input:focus,
+        .meta-field select:focus {
+            border-color: var(--primary);
+        }
+
+        /* ── stats row ── */
+        .stats-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 14px;
+        }
+
+        .stat-card {
+            background: var(--stat-card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 20px 16px;
+            text-align: center;
+            transition: all 0.2s;
+        }
+        .stat-card.total-card {
+            border-color: rgba(34, 197, 94, 0.3);
+            background: var(--icon-bg);
+        }
+        .stat-card.done-card {
+            border-color: rgba(34, 197, 94, 0.25);
+            background: #f0fdf4;
+        }
+        .stat-card.pending-card {
+            border-color: rgba(239, 68, 68, 0.15);
+            background: var(--danger-bg);
+        }
+        body.dark .stat-card.done-card {
+            background: #064e3b;
+        }
+        .stat-card .stat-icon {
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: center;
+        }
+        .stat-card .stat-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+        .stat-card .stat-value {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: var(--text);
+            word-break: break-all;
+        }
+        .stat-card.total-card .stat-value {
+            color: var(--primary);
+        }
+        .stat-card.done-card .stat-value {
+            color: #22c55e;
+        }
+        .stat-card.pending-card .stat-value {
+            color: var(--danger);
+        }
+
+        /* ── add item row ── */
+        .add-row {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        .add-row input {
+            flex: 1;
+            padding: 14px 18px;
+            border-radius: 16px;
+            border: 2px solid var(--input-border);
+            background: var(--bg);
+            color: var(--text);
+            font-weight: 500;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: inherit;
+        }
+        .add-row input:focus {
+            border-color: var(--primary);
+        }
+        .add-row input::placeholder {
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+        .add-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px 22px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+            white-space: nowrap;
+            transition: background 0.2s, transform 0.1s;
+            flex-shrink: 0;
+            font-family: inherit;
+        }
+        .add-btn:hover {
+            background: var(--primary-dark);
+        }
+        .add-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* ── list header ── */
+        .list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .list-header h3 {
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text);
+            font-size: 1.1rem;
+        }
+        .list-header .list-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .list-header .list-actions button {
+            background: none;
+            border: 1px solid var(--card-border);
+            border-radius: 30px;
+            padding: 6px 14px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-family: inherit;
+        }
+        .list-header .list-actions button:hover {
+            background: var(--card-border);
+            color: var(--text);
+        }
+        .list-header .list-actions button.clear-btn:hover {
+            border-color: var(--danger);
+            color: var(--danger);
+            background: var(--danger-bg);
+        }
+
+        /* ── item list ── */
+        .item-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 380px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .item-list::-webkit-scrollbar {
+            width: 5px;
+        }
+        .item-list::-webkit-scrollbar-track {
+            background: var(--card-border);
+            border-radius: 10px;
+        }
+        .item-list::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 10px;
+        }
+
+        .list-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: var(--bg);
+            border: 1px solid var(--input-border);
+            border-radius: 16px;
+            padding: 12px 16px;
+            transition: border-color 0.2s, background 0.2s;
+            animation: slideIn 0.2s ease;
+        }
+        .list-item:hover {
+            border-color: var(--primary-soft);
+            background: var(--item-hover);
+        }
+        .list-item.done {
+            opacity: 0.7;
+        }
+        .list-item.done .item-text {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .list-item .item-check {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid var(--checkbox-border);
+            background: var(--bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: all 0.2s;
+            color: transparent;
+        }
+        .list-item .item-check:hover {
+            border-color: var(--primary);
+        }
+        .list-item.done .item-check {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+        .list-item .item-check svg {
+            width: 16px;
+            height: 16px;
+            stroke-width: 3;
+        }
+
+        .list-item .item-text {
+            flex: 1;
+            font-weight: 500;
+            color: var(--text);
+            word-break: break-word;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+        .list-item .item-index {
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-right: 2px;
+            min-width: 22px;
+        }
+        .list-item .delete-item {
+            background: none;
+            border: none;
+            color: var(--danger);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            padding: 4px;
+            border-radius: 8px;
+            transition: background 0.15s;
+            flex-shrink: 0;
+        }
+        .list-item .delete-item:hover {
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 32px 16px;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+        .empty-state i {
+            display: block;
+            margin-bottom: 12px;
+            opacity: 0.4;
+        }
+
+        /* ── buttons row ── */
+        .buttons-row {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 10px 24px;
+            border-radius: 40px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+            font-size: 0.95rem;
+            font-family: inherit;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px var(--primary-glow);
+        }
+        .btn-primary:active {
+            transform: scale(0.97);
+        }
+        .btn-secondary {
+            background: none;
+            border: 1px solid var(--card-border);
+            color: var(--text-muted);
+            padding: 10px 24px;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            font-family: inherit;
+        }
+        .btn-secondary:hover {
+            background: var(--card-border);
+            color: var(--text);
+        }
+
+        /* ── footer ── */
+        .footer {
+            text-align: center;
+            margin-top: auto;
+            padding: 24px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--footer-border);
+        }
+        .footer span {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        /* ── responsive ── */
+        @media (max-width: 550px) {
+            .navbar {
+                padding: 12px 5%;
+            }
+            .logo {
+                font-size: 1.4rem;
+                gap: 6px;
+            }
+            .logo svg {
+                width: 24px;
+                height: 24px;
+            }
+            .container {
+                margin: 24px auto;
+                padding: 0 14px;
+            }
+            .tool-header h1 {
+                font-size: 1.8rem;
+            }
+            .main-card {
+                padding: 24px 18px;
+                border-radius: 28px;
+                gap: 20px;
+            }
+            .stats-row {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+            .stats-row .stat-card:last-child {
+                grid-column: span 2;
+            }
+            .stat-card .stat-value {
+                font-size: 1.3rem;
+            }
+            .meta-row {
+                flex-direction: column;
+                gap: 12px;
+            }
+            .add-row {
+                flex-wrap: wrap;
+            }
+            .add-row input {
+                flex: 1 1 100%;
+            }
+            .add-btn {
+                flex: 1;
+                justify-content: center;
+                padding: 14px 16px;
+            }
+            .buttons-row .btn-primary,
+            .buttons-row .btn-secondary {
+                flex: 1;
+                justify-content: center;
+                padding: 12px 16px;
+                font-size: 0.9rem;
+            }
+            .list-header {
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            .list-header .list-actions {
+                width: 100%;
+                justify-content: flex-start;
+            }
+            .list-item {
+                padding: 10px 12px;
+                gap: 10px;
+            }
+            .list-item .item-text {
+                font-size: 0.9rem;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .stats-row {
+                grid-template-columns: 1fr;
+            }
+            .stats-row .stat-card:last-child {
+                grid-column: span 1;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ─── NAVBAR ─── -->
+    <nav class="navbar">
+        <div class="logo"><i data-lucide="layout-template"></i> Jessa Tools</div>
+        <div class="toggle" onclick="toggleMode()" aria-label="Toggle theme"><i data-lucide="moon" id="theme-icon"></i></div>
+    </nav>
+
+    <!-- ─── MAIN ─── -->
+    <main class="container">
+        <div class="tool-header">
+            <h1>List Maker</h1>
+            <p>Create, organize, and export your lists in seconds · PDF ready</p>
+        </div>
+
+        <div class="main-card">
+            <!-- Meta: List name + category -->
+            <div class="meta-row">
+                <div class="meta-field">
+                    <label for="listNameInput"><i data-lucide="tag"></i> List Name</label>
+                    <input type="text" id="listNameInput" placeholder="e.g. Shopping List, Tasks, Ideas" value="My List" />
+                </div>
+                <div class="meta-field">
+                    <label for="categorySelect"><i data-lucide="folder"></i> Category</label>
+                    <select id="categorySelect">
+                        <option value="General">General</option>
+                        <option value="Work">Work</option>
+                        <option value="Personal">Personal</option>
+                        <option value="Shopping">Shopping</option>
+                        <option value="Ideas">Ideas</option>
+                        <option value="Tasks">Tasks</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Stats cards -->
+            <div class="stats-row">
+                <div class="stat-card total-card">
+                    <div class="stat-icon"><i data-lucide="list" style="color: var(--primary); width: 28px; height: 28px;"></i></div>
+                    <div class="stat-label">Total Items</div>
+                    <div class="stat-value" id="totalItems">0</div>
+                </div>
+                <div class="stat-card done-card">
+                    <div class="stat-icon"><i data-lucide="check-circle" style="color: #22c55e; width: 28px; height: 28px;"></i></div>
+                    <div class="stat-label">Done</div>
+                    <div class="stat-value" id="doneItems">0</div>
+                </div>
+                <div class="stat-card pending-card">
+                    <div class="stat-icon"><i data-lucide="circle" style="color: var(--danger); width: 28px; height: 28px;"></i></div>
+                    <div class="stat-label">Pending</div>
+                    <div class="stat-value" id="pendingItems">0</div>
+                </div>
+            </div>
+
+            <!-- Add item row -->
+            <div class="add-row">
+                <input type="text" id="itemInput" placeholder="Add a new item…" maxlength="120" autofocus />
+                <button class="add-btn" id="addItemBtn"><i data-lucide="plus"></i> Add</button>
+            </div>
+
+            <!-- List header -->
+            <div class="list-header">
+                <h3><i data-lucide="clipboard-list"></i> Items</h3>
+                <div class="list-actions">
+                    <button id="sortBtn"><i data-lucide="arrow-up-down"></i> Sort</button>
+                    <button id="clearDoneBtn" class="clear-btn"><i data-lucide="check-double"></i> Clear done</button>
+                </div>
+            </div>
+
+            <!-- Items container -->
+            <div id="itemList" class="item-list">
+                <!-- items rendered here -->
+            </div>
+
+            <!-- Action buttons -->
+            <div class="buttons-row">
+                <button class="btn-primary" id="downloadPdfBtn"><i data-lucide="file-text"></i> Export PDF</button>
+                <button class="btn-secondary" id="resetBtn"><i data-lucide="trash-2"></i> Reset All</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ─── FOOTER ─── -->
+    <footer class="footer">
+        &copy; 2026 Jessa Tools &middot; Designed by <span>Jessa Mae &amp; Muwonge Derrick</span>
+    </footer>
+
+    <script>
+        (function() {
+            'use strict';
+
+            /* ─── helpers ─── */
+            function initIcons() {
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            }
+
+            /* ─── theme ─── */
+            window.toggleMode = function() {
+                document.body.classList.toggle('dark');
+                const icon = document.getElementById('theme-icon');
+                const isDark = document.body.classList.contains('dark');
+                icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+                localStorage.setItem('jessa_theme', isDark ? 'dark' : 'light');
+                initIcons();
+            };
+
+            const savedTheme = localStorage.getItem('jessa_theme');
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark');
+                document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+            } else if (savedTheme === 'light') {
+                document.body.classList.remove('dark');
+            } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.body.classList.add('dark');
+                document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+            }
+
+            /* ─── DOM refs ─── */
+            const listNameInput = document.getElementById('listNameInput');
+            const categorySelect = document.getElementById('categorySelect');
+            const itemInput = document.getElementById('itemInput');
+            const addBtn = document.getElementById('addItemBtn');
+            const itemListEl = document.getElementById('itemList');
+            const totalItemsEl = document.getElementById('totalItems');
+            const doneItemsEl = document.getElementById('doneItems');
+            const pendingItemsEl = document.getElementById('pendingItems');
+            const sortBtn = document.getElementById('sortBtn');
+            const clearDoneBtn = document.getElementById('clearDoneBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const downloadPdfBtn = document.getElementById('downloadPdfBtn');
+
+            /* ─── state ─── */
+            let items = [];
+            let nextId = 0;
+            let sortAsc = true;
+
+            /* ─── load from localStorage ─── */
+            function loadState() {
+                try {
+                    const raw = localStorage.getItem('jessa_listmaker');
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed.items)) {
+                            items = parsed.items;
+                            nextId = parsed.nextId || 0;
+                        }
+                        if (parsed.listName) listNameInput.value = parsed.listName;
+                        if (parsed.category) categorySelect.value = parsed.category;
+                        if (typeof parsed.sortAsc === 'boolean') sortAsc = parsed.sortAsc;
+                    }
+                } catch (_) { /* ignore */ }
+            }
+
+            function saveState() {
+                try {
+                    localStorage.setItem('jessa_listmaker', JSON.stringify({
+                        items: items,
+                        nextId: nextId,
+                        listName: listNameInput.value,
+                        category: categorySelect.value,
+                        sortAsc: sortAsc
+                    }));
+                } catch (_) { /* ignore */ }
+            }
+
+            /* ─── render ─── */
+            function renderItems() {
+                // make a copy and sort
+                const sorted = [...items];
+                if (sortAsc) {
+                    sorted.sort((a, b) => a.text.localeCompare(b.text));
+                } else {
+                    sorted.sort((a, b) => b.text.localeCompare(a.text));
+                }
+                // stable tie-breaker by id
+                sorted.sort((a, b) => {
+                    if (a.text === b.text) return a.id - b.id;
+                    return sortAsc ? a.text.localeCompare(b.text) : b.text.localeCompare(a.text);
+                });
+
+                itemListEl.innerHTML = '';
+
+                if (sorted.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'empty-state';
+                    empty.innerHTML = `
+                        <i data-lucide="inbox" style="width:48px;height:48px;margin:0 auto 12px;display:block;opacity:0.3;"></i>
+                        <p>Your list is empty. Start adding items above!</p>
+                    `;
+                    itemListEl.appendChild(empty);
+                    initIcons();
+                    updateStats();
+                    return;
+                }
+
+                sorted.forEach((item, idx) => {
+                    const div = document.createElement('div');
+                    div.className = 'list-item' + (item.done ? ' done' : '');
+                    div.dataset.id = item.id;
+
+                    // checkbox
+                    const check = document.createElement('div');
+                    check.className = 'item-check';
+                    check.innerHTML = `<i data-lucide="check"></i>`;
+                    check.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        toggleItem(item.id);
+                    });
+
+                    // index number
+                    const indexSpan = document.createElement('span');
+                    indexSpan.className = 'item-index';
+                    indexSpan.textContent = `${idx + 1}.`;
+
+                    // text — click to toggle
+                    const textSpan = document.createElement('span');
+                    textSpan.className = 'item-text';
+                    textSpan.textContent = item.text;
+                    textSpan.addEventListener('click', () => toggleItem(item.id));
+
+                    // delete button
+                    const del = document.createElement('button');
+                    del.className = 'delete-item';
+                    del.innerHTML = `<i data-lucide="x"></i>`;
+                    del.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        deleteItem(item.id);
+                    });
+
+                    div.appendChild(check);
+                    div.appendChild(indexSpan);
+                    div.appendChild(textSpan);
+                    div.appendChild(del);
+                    itemListEl.appendChild(div);
+                });
+
+                initIcons();
+                updateStats();
+                saveState();
+            }
+
+            function updateStats() {
+                const total = items.length;
+                const done = items.filter(i => i.done).length;
+                const pending = total - done;
+                totalItemsEl.textContent = total;
+                doneItemsEl.textContent = done;
+                pendingItemsEl.textContent = pending;
+            }
+
+            /* ─── actions ─── */
+            function addItem() {
+                const text = itemInput.value.trim();
+                if (!text) {
+                    // shake or focus feedback
+                    itemInput.style.borderColor = 'var(--danger)';
+                    setTimeout(() => { itemInput.style.borderColor = ''; }, 800);
+                    itemInput.focus();
+                    return;
+                }
+                // push new item
+                items.push({ id: nextId++, text, done: false });
+                itemInput.value = '';
+                itemInput.focus();
+                renderItems();
+                // scroll to bottom
+                itemListEl.scrollTop = itemListEl.scrollHeight;
+            }
+
+            function toggleItem(id) {
+                const item = items.find(i => i.id === id);
+                if (item) {
+                    item.done = !item.done;
+                    renderItems();
+                }
+            }
+
+            function deleteItem(id) {
+                items = items.filter(i => i.id !== id);
+                renderItems();
+            }
+
+            function clearDone() {
+                const before = items.length;
+                items = items.filter(i => !i.done);
+                if (items.length !== before) renderItems();
+                else {
+                    // subtle feedback
+                    clearDoneBtn.style.borderColor = 'var(--primary)';
+                    setTimeout(() => { clearDoneBtn.style.borderColor = ''; }, 600);
+                }
+            }
+
+            function toggleSort() {
+                sortAsc = !sortAsc;
+                renderItems();
+            }
+
+            function resetAll() {
+                if (items.length === 0 && listNameInput.value.trim() === 'My List') {
+                    // nothing to reset
+                    return;
+                }
+                if (!confirm('Reset everything? This will delete all items and reset the list name.')) return;
+                items = [];
+                nextId = 0;
+                listNameInput.value = 'My List';
+                categorySelect.value = 'General';
+                sortAsc = true;
+                renderItems();
+                saveState();
+                itemInput.focus();
+            }
+
+            /* ─── PDF export ─── */
+            function exportPDF() {
+                if (typeof window.jspdf === 'undefined') {
+                    alert('PDF library failed to load. Please check your internet connection.');
+                    return;
+                }
+
+                const listName = listNameInput.value.trim() || 'My List';
+                const category = categorySelect.value || 'General';
+                const dateStr = new Date().toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                });
+
+                const sorted = [...items];
+                sorted.sort((a, b) => a.text.localeCompare(b.text));
+
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+                const pageWidth = doc.internal.pageSize.getWidth();
+                const margin = 20;
+                let y = 20;
+
+                // title
+                doc.setFontSize(24);
+                doc.setTextColor(34, 197, 94);
+                doc.text(listName, margin, y);
+                y += 10;
+
+                // meta
+                doc.setFontSize(11);
+                doc.setTextColor(80);
+                doc.text(`Category: ${category}  ·  ${dateStr}`, margin, y);
+                y += 8;
+
+                // divider
+                doc.setDrawColor(34, 197, 94);
+                doc.setLineWidth(0.5);
+                doc.line(margin, y, pageWidth - margin, y);
+                y += 10;
+
+                // stats
+                const total = items.length;
+                const done = items.filter(i => i.done).length;
+                const pending = total - done;
+                doc.setFontSize(12);
+                doc.setTextColor(0);
+                doc.text(`Total: ${total}  ·  Done: ${done}  ·  Pending: ${pending}`, margin, y);
+                y += 10;
+
+                if (items.length === 0) {
+                    doc.setFontSize(11);
+                    doc.setTextColor(150);
+                    doc.text('(No items in this list.)', margin, y);
+                    y += 10;
+                } else {
+                    const tableData = sorted.map((item, i) => [
+                        (i + 1).toString(),
+                        item.text,
+                        item.done ? '✓ Done' : '◯ Pending'
+                    ]);
+
+                    if (typeof doc.autoTable === 'function') {
+                        doc.autoTable({
+                            startY: y,
+                            head: [
+                                ['#', 'Item', 'Status']
+                            ],
+                            body: tableData,
+                            margin: { left: margin },
+                            theme: 'grid',
+                            headStyles: { fillColor: [34, 197, 94], textColor: [255, 255, 255], fontStyle: 'bold' },
+                            styles: { fontSize: 10, cellPadding: 5 },
+                            columnStyles: {
+                                0: { cellWidth: 12, halign: 'center' },
+                                1: { cellWidth: 'auto' },
+                                2: { cellWidth: 35, halign: 'center' }
+                            },
+                            didDrawPage: function(data) {
+                                const pageCount = doc.internal.getNumberOfPages();
+                                for (let i = 1; i <= pageCount; i++) {
+                                    doc.setPage(i);
+                                    doc.setFontSize(8);
+                                    doc.setTextColor(150);
+                                    const footer = 'Jessa Tools · List Maker';
+                                    const fw = doc.getTextWidth(footer);
+                                    doc.text(footer, (pageWidth - fw) / 2, doc.internal.pageSize.getHeight() - 8);
+                                }
+                            }
+                        });
+                        y = doc.lastAutoTable.finalY + 12;
+                    } else {
+                        // fallback manual table
+                        doc.setFontSize(10);
+                        doc.setTextColor(0);
+                        const col1 = margin;
+                        const col2 = margin + 18;
+                        const col3 = pageWidth - margin - 50;
+                        let rowY = y;
+
+                        doc.setFont('helvetica', 'bold');
+                        doc.text('#', col1, rowY);
+                        doc.text('Item', col2, rowY);
+                        doc.text('Status', col3, rowY);
+                        doc.setFont('helvetica', 'normal');
+                        rowY += 6;
+                        doc.setDrawColor(200);
+                        doc.line(margin, rowY - 2, pageWidth - margin, rowY - 2);
+                        rowY += 4;
+
+                        tableData.forEach(row => {
+                            doc.text(row[0], col1, rowY);
+                            doc.text(row[1], col2, rowY);
+                            doc.text(row[2], col3, rowY);
+                            rowY += 7;
+                            if (rowY > doc.internal.pageSize.getHeight() - 20) {
+                                doc.addPage();
+                                rowY = 20;
+                            }
+                        });
+                        y = rowY + 10;
+                    }
+                }
+
+                if (typeof doc.autoTable !== 'function') {
+                    doc.setFontSize(8);
+                    doc.setTextColor(150);
+                    const footer = 'Jessa Tools · List Maker';
+                    const fw = doc.getTextWidth(footer);
+                    doc.text(footer, (pageWidth - fw) / 2, doc.internal.pageSize.getHeight() - 8);
+                }
+
+                const fileName = listName.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'list';
+                doc.save(`${fileName}.pdf`);
+            }
+
+            /* ─── event binding ─── */
+            addBtn.addEventListener('click', addItem);
+            itemInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addItem();
+                }
+            });
+            sortBtn.addEventListener('click', toggleSort);
+            clearDoneBtn.addEventListener('click', clearDone);
+            resetBtn.addEventListener('click', resetAll);
+            downloadPdfBtn.addEventListener('click', exportPDF);
+            listNameInput.addEventListener('change', saveState);
+            categorySelect.addEventListener('change', saveState);
+
+            /* ─── extra: click on list item text toggles ─── */
+            document.addEventListener('click', function(e) {
+                const itemDiv = e.target.closest('.list-item');
+                if (itemDiv && e.target.closest('.item-text')) {
+                    const id = parseInt(itemDiv.dataset.id, 10);
+                    if (!isNaN(id)) toggleItem(id);
+                }
+            });
+
+            /* ─── init ─── */
+            loadState();
+            renderItems();
+            itemInput.focus();
+
+            // re-init icons after any dynamic changes
+            document.addEventListener('lucide-loaded', initIcons);
+            if (document.readyState === 'complete') {
+                initIcons();
+            } else {
+                window.addEventListener('load', initIcons);
+            }
+
+        })();
+    </script>
+</body>
+</html>

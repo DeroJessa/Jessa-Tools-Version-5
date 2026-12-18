@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Jessa Tools | Scan Codes</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  transition: background 0.3s ease, color 0.2s ease;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+:root {
+  --primary: #22c55e;
+  --primary-soft: #4ade80;
+  --primary-glow: rgba(34, 197, 94, 0.15);
+  --primary-dark: #16a34a;
+  --bg: #ffffff;
+  --text: #0a0c12;
+  --text-muted: #6b7280;
+  --card: #ffffff;
+  --card-border: #eef2f6;
+  --card-shadow: 0 8px 20px rgba(0, 0, 0, 0.04), 0 2px 4px rgba(0, 0, 0, 0.02);
+  --icon-bg: #f0fdf4;
+  --search-bg: #ffffff;
+  --navbar-bg: rgba(255, 255, 255, 0.95);
+}
+
+body.dark {
+  --bg: #0f172a;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --card: #1e293b;
+  --card-border: #334155;
+  --card-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+  --icon-bg: #14532d;
+  --search-bg: #1e293b;
+  --navbar-bg: rgba(15, 23, 42, 0.95);
+}
+
+.navbar {
+  position: sticky;
+  top: 0;
+  backdrop-filter: blur(12px);
+  background: var(--navbar-bg);
+  border-bottom: 1px solid var(--card-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 8%;
+  z-index: 100;
+}
+
+.logo {
+  font-size: 1.7rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--primary);
+}
+
+.toggle {
+  background: var(--card);
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 40px;
+  cursor: pointer;
+  border: 1px solid var(--card-border);
+  transition: all 0.25s ease;
+}
+
+.toggle:hover {
+  background: var(--icon-bg);
+  border-color: var(--primary);
+}
+
+.hero {
+  text-align: center;
+  padding: 60px 24px 40px;
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.hero h1 {
+  font-size: 3rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 16px;
+  color: var(--text);
+}
+
+.hero h1 span {
+  color: var(--primary);
+}
+
+.hero p {
+  font-size: 1.1rem;
+  color: var(--text-muted);
+}
+
+.search-wrapper {
+  margin-top: 36px;
+  display: flex;
+  justify-content: center;
+  max-width: 540px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.search-container {
+  position: relative;
+  width: 100%;
+}
+
+.search-container input {
+  width: 100%;
+  padding: 14px 50px 14px 24px;
+  border-radius: 60px;
+  border: 2px solid var(--card-border);
+  background: var(--search-bg);
+  color: var(--text);
+  font-size: 1rem;
+  outline: none;
+  transition: all 0.25s ease;
+}
+
+.search-container input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px var(--primary-glow);
+}
+
+.clear-search {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--card-border);
+  border: none;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: all 0.2s;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.clear-search.visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.clear-search:hover {
+  background: var(--primary);
+  color: white;
+}
+
+.tools-counter {
+  text-align: center;
+  font-size: 0.85rem;
+  margin-top: 16px;
+  font-weight: 500;
+  color: var(--primary);
+  background: var(--icon-bg);
+  display: inline-block;
+  padding: 4px 16px;
+  border-radius: 40px;
+}
+
+.counter-wrapper {
+  text-align: center;
+  margin-top: 20px;
+}
+
+.tools {
+  padding: 48px 8% 70px;
+  display: grid;
+  gap: 28px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.tool-link {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+}
+
+.tool-card {
+  background: var(--card);
+  padding: 32px 24px;
+  border-radius: 24px;
+  border: 1px solid var(--card-border);
+  transition: all 0.3s ease;
+  height: 100%;
+  box-shadow: var(--card-shadow);
+  cursor: pointer;
+}
+
+.tool-card:hover {
+  transform: translateY(-6px);
+  border-color: var(--primary);
+  box-shadow: 0 20px 30px -12px rgba(34, 197, 94, 0.2);
+}
+
+.icon-wrapper {
+  background: var(--icon-bg);
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18px;
+  margin-bottom: 24px;
+  color: var(--primary);
+  transition: all 0.3s ease;
+}
+
+.tool-card:hover .icon-wrapper {
+  background: var(--primary);
+  color: white;
+  transform: scale(1.02);
+}
+
+.tool-card h3 {
+  font-size: 1.35rem;
+  font-weight: 600;
+  margin-bottom: 10px;
+  color: var(--text);
+}
+
+.tool-card p {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.footer {
+  text-align: center;
+  padding: 40px 24px 48px;
+  font-size: 0.8rem;
+  border-top: 1px solid var(--card-border);
+  color: var(--text-muted);
+}
+
+.footer span {
+  color: var(--primary);
+}
+
+@media (max-width: 768px) {
+  .hero h1 { font-size: 2.2rem; }
+  .tools { grid-template-columns: 1fr; padding: 32px 5%; }
+  .tool-card { padding: 24px 20px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="navbar">
+  <div class="logo"><i data-lucide=""></i> Jessa Tools</div>
+  <div class="toggle" onclick="toggleMode()"><i data-lucide="moon" id="theme-icon"></i></div>
+</div>
+
+<div class="hero">
+  <h1>Scan <span> Codes</span></h1>
+  <p>Create Professional scan codes for any purpose.</p >
+  <div class="search-wrapper">
+    <div class="search-container">
+      <input type="text" id="toolSearch" placeholder="Search Scan code tools...">
+      <button class="clear-search" id="clearSearchBtn"><i data-lucide="x"></i></button>
+    </div>
+  </div>
+  <div class="counter-wrapper"><div class="tools-counter" id="toolsCounter">✨ 4 tools available</div></div>
+</div>
+
+<!-- ================= TOOLS SECTION ================= -->
+<!-- 
+  ⚠️ HOW TO ADD A NEW TOOL (EASY STEPS):
+  1. COPY the block from <!-COPY START -->  <!-- COPY END -->
+ <!-- 2. PASTE it right after the last existing tool (before the closing </div>)
+  3. CHANGE the href, icon name, title, and description
+  4. SAVE and refresh the page-->
+
+<div class="tools" id="toolsGrid">
+
+  <!-- Tool 1 -->
+  <a href="qrcode.html " class="tool-link">
+    <div class="tool-card">
+      <div class="icon-wrapper"><i data-lucide="qr-code"></i></div>
+      <h3> QR-Codes</h3>
+      <p>Instant Generation of Qr Codes for any purpose.</p >
+    </div>
+  </a >
+
+  <!-- Tool 2 -->
+  <a href="barcode.html" class="tool-link">
+    <div class="tool-card">
+      <div class="icon-wrapper"><i data-lucide="bar-code"></i></div>
+      <h3> Bar Codes </h3>
+      <p>Instant Generation of Qr Codes for any purpose..</p >
+    </div>
+  </a >
+
+  <!-- Tool 3 -->
+ <!-- <a href="image-converter.html" class="tool-link">
+    <div class="tool-card">
+      <div class="icon-wrapper"><i data-lucide="refresh-cw"></i></div>
+      <h3>Image Converter</h3>
+      <p>Easily convert images between JPG, PNG, and WebP.</p >
+    </div>
+  </a >-->
+
+  <!-- Tool 4 -->
+  <!--<a href="ai-writer.html" class="tool-link">
+    <div class="tool-card">
+      <div class="icon-wrapper"><i data-lucide="sparkles"></i></div>
+      <h3>AI Writer</h3>
+      <p>Generate creative and professional content in seconds.</p >
+    </div>
+  </a >-->
+
+  <!-- ========== COPY START (paste this whole block for each new tool) ========== -->
+  <!-- 
+  <a href="your-tool-page.html" class="tool-link">
+    <div class="tool-card">
+      <div class="icon-wrapper">
+        <i data-lucide="star"></i>
+      </div>
+      <h3>Your Tool Name</h3>
+      <p>Short description of what this tool does.</p >
+    </div>
+  </a >
+  -->
+  <!-- ========== COPY END ========== -->
+
+  <!-- 👇 PASTE YOUR NEW TOOLS RIGHT HERE, above the closing </div> -->
+
+</div>
+
+<div class="footer">
+  © 2026 Jessa Tools · Developed by · <span>⚡ Jessa Mae and Muwonge Derrick. </span>
+</div>
+
+<script>
+  function initIcons() {
+    if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+  }
+
+  // Set theme based on device preference
+  function setThemeBasedOnDevice() {
+    const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const body = document.body;
+    const icon = document.getElementById("theme-icon");
+    
+    if (isDark) {
+      body.classList.add('dark');
+      if (icon) icon.setAttribute("data-lucide", "sun");
+    } else {
+      body.classList.remove('dark');
+      if (icon) icon.setAttribute("data-lucide", "moon");
+    }
+    initIcons();
+  }
+
+  // Manual toggle (only affects current session, resets on refresh)
+  function toggleMode() {
+    const body = document.body;
+    const icon = document.getElementById("theme-icon");
+    const isDark = body.classList.contains('dark');
+    
+    if (isDark) {
+      body.classList.remove('dark');
+      if (icon) icon.setAttribute("data-lucide", "moon");
+    } else {
+      body.classList.add('dark');
+      if (icon) icon.setAttribute("data-lucide", "sun");
+    }
+    initIcons();
+  }
+
+  // Listen for device theme changes (e.g., user switches system dark/light)
+  const darkModeMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  darkModeMediaQuery.addEventListener('change', (e) => {
+    // Only auto-switch if user hasn't manually toggled? 
+    // To always follow device, we'll update regardless.
+    // But if user toggled manually and then device changes, they might be surprised.
+    // For simplicity and to honor "depend on current device mode", we auto-update.
+    // However, if you want to respect manual override, you'd need more logic.
+    // The cleanest: always follow device. So we call setThemeBasedOnDevice.
+    setThemeBasedOnDevice();
+  });
+
+  // Initial load: use device theme
+  setThemeBasedOnDevice();
+
+  // Search & filter (unchanged)
+  const searchInput = document.getElementById('toolSearch');
+  const clearBtn = document.getElementById('clearSearchBtn');
+  const toolsContainer = document.getElementById('toolsGrid');
+  const counterSpan = document.getElementById('toolsCounter');
+  let allTools = [];
+
+  function updateCounter(visible, total) {
+    if (visible === total) counterSpan.innerHTML = `✨ ${total} tools available`;
+    else if (visible === 0) counterSpan.innerHTML = `🔍 No tools match — try another keyword`;
+    else counterSpan.innerHTML = `🔍 ${visible} of ${total} tools shown`;
+  }
+
+  function filterTools() {
+    const query = searchInput.value.trim().toLowerCase();
+    let visibleCount = 0;
+    allTools.forEach(tool => {
+      const text = tool.innerText.toLowerCase();
+      if (query === '' || text.includes(query)) {
+        tool.style.display = 'block';
+        visibleCount++;
+      } else {
+        tool.style.display = 'none';
+      }
+    });
+    updateCounter(visibleCount, allTools.length);
+    if (query.length > 0) clearBtn.classList.add('visible');
+    else clearBtn.classList.remove('visible');
+  }
+
+  function clearSearch() {
+    if (searchInput) {
+      searchInput.value = '';
+      filterTools();
+      searchInput.focus();
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    initIcons();
+    if (toolsContainer) {
+      allTools = Array.from(toolsContainer.querySelectorAll('.tool-link'));
+      filterTools();
+    }
+    if (searchInput) searchInput.addEventListener('input', filterTools);
+    if (clearBtn) clearBtn.addEventListener('click', clearSearch);
+    if (searchInput) searchInput.addEventListener('keydown', (e) => { if (e.key === 'Escape') clearSearch(); });
+  });
+  window.addEventListener('load', () => initIcons());
+</script>
+
+</body>
+</html>

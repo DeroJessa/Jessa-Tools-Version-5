@@ -1,0 +1,787 @@
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Merge PDF - Jessa Tools</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://unpkg.com/sortablejs@latest/Sortable.min.js"></script>
+<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  transition: background 0.3s ease, color 0.2s ease;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+:root {
+  --primary: #22c55e;
+  --primary-soft: #4ade80;
+  --primary-glow: rgba(34, 197, 94, 0.2);
+  --primary-dark: #16a34a;
+  --bg: #ffffff;
+  --bg-soft: #fafcff;
+  --text: #0a0c12;
+  --text-muted: #4b5563;
+  --card: #ffffff;
+  --card-border: rgba(0, 0, 0, 0.05);
+  --card-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.02);
+  --icon-bg: #f0fdf4;
+  --dropzone-border: #cbd5e1;
+  --navbar-bg: rgba(255, 255, 255, 0.85);
+}
+body.dark {
+  --bg: #0f172a;
+  --bg-soft: #0f172a;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --card: #1e293b;
+  --card-border: #334155;
+  --card-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.4);
+  --icon-bg: #14532d;
+  --dropzone-border: #475569;
+  --navbar-bg: rgba(15, 23, 42, 0.9);
+}
+.navbar {
+  position: sticky;
+  top: 0;
+  backdrop-filter: blur(16px);
+  background: var(--navbar-bg);
+  border-bottom: 1px solid var(--card-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 8%;
+  z-index: 100;
+}
+.logo {
+  font-size: 1.7rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--primary);
+}
+.logo i {
+  color: var(--primary);
+}
+.toggle {
+  background: var(--card);
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 40px;
+  cursor: pointer;
+  border: 1px solid var(--card-border);
+  transition: 0.25s;
+}
+.toggle:hover {
+  background: var(--icon-bg);
+  border-color: var(--primary);
+  transform: scale(0.96);
+}
+.container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 32px 24px 60px;
+}
+/* GREEN BORDER ACCENT */
+.tool-header {
+  margin-bottom: 40px;
+  text-align: center;
+  background: var(--card);
+  border-radius: 40px;
+  padding: 32px 24px;
+  border: 2px solid var(--primary);
+  box-shadow: var(--card-shadow);
+}
+.tool-header h1 {
+  font-size: 2.5rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 20px;
+  color: var(--primary);
+  margin-bottom: 16px;
+}
+.youtube-link {
+  background: linear-gradient(135deg, #ff0000, #cc0000);
+  color: white;
+  padding: 8px 24px;
+  border-radius: 60px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  transition: 0.2s;
+  box-shadow: 0 4px 10px rgba(255,0,0,0.2);
+}
+.youtube-link:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(255,0,0,0.3);
+}
+.description {
+  font-size: 1.1rem;
+  color: var(--text-muted);
+  max-width: 700px;
+  margin: 0 auto;
+}
+.feature-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin: 24px 0 0;
+}
+.badge {
+  background: var(--icon-bg);
+  color: var(--primary-dark);
+  padding: 6px 16px;
+  border-radius: 40px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  backdrop-filter: blur(4px);
+}
+.dropzone {
+  background: var(--card);
+  border: 2px dashed var(--dropzone-border);
+  border-radius: 32px;
+  padding: 52px 24px;
+  text-align: center;
+  transition: all 0.25s ease;
+  margin-bottom: 28px;
+  cursor: pointer;
+}
+.dropzone:hover {
+  border-color: var(--primary);
+  background: var(--icon-bg);
+  transform: scale(0.99);
+}
+.dropzone i {
+  width: 56px;
+  height: 56px;
+  color: var(--primary);
+  margin-bottom: 16px;
+}
+.dropzone p {
+  font-weight: 500;
+  margin-top: 12px;
+}
+.dropzone small {
+  color: var(--text-muted);
+}
+.file-actions {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  margin-top: 20px;
+}
+.browse-btn {
+  background: var(--primary);
+  color: white;
+  border: none;
+  padding: 12px 28px;
+  border-radius: 40px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: 0.2s;
+}
+.browse-btn:hover {
+  background: var(--primary-dark);
+  transform: translateY(-2px);
+}
+.file-list-section {
+  background: var(--card);
+  border-radius: 28px;
+  border: 1px solid var(--card-border);
+  padding: 24px;
+  margin-bottom: 28px;
+  box-shadow: var(--card-shadow);
+}
+.file-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.file-list-header h3 {
+  font-size: 1.3rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+.clear-all {
+  background: var(--card-border);
+  border: none;
+  padding: 8px 20px;
+  border-radius: 40px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: 0.2s;
+}
+.clear-all:hover {
+  background: #ef4444;
+  color: white;
+}
+.file-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.file-item {
+  background: var(--bg);
+  border-radius: 20px;
+  margin-bottom: 12px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid var(--card-border);
+  transition: 0.2s;
+}
+.file-item:hover {
+  border-color: var(--primary);
+  box-shadow: 0 4px 12px var(--primary-glow);
+}
+.drag-handle {
+  cursor: grab;
+  color: var(--text-muted);
+}
+.drag-handle:active { cursor: grabbing; }
+.file-info {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.file-name {
+  font-weight: 600;
+}
+.file-size {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  }
+.remove-file {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  padding: 6px;
+  border-radius: 12px;
+  transition: 0.2s;
+}
+.remove-file:hover {
+  background: #ef4444;
+  color: white;
+}
+.action-buttons {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 32px;
+  justify-content: center;
+}
+.btn {
+  padding: 14px 32px;
+  border-radius: 60px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  transition: 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1rem;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: white;
+  box-shadow: 0 8px 20px var(--primary-glow);
+}
+.btn-primary:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px var(--primary-glow);
+}
+.btn-secondary {
+  background: var(--card-border);
+  color: var(--text);
+}
+.btn-secondary:hover {
+  background: var(--text-muted);
+  color: white;
+}
+.result-area {
+  background: var(--card);
+  border-radius: 28px;
+  border: 1px solid var(--card-border);
+  padding: 28px;
+  box-shadow: var(--card-shadow);
+}
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 32px;
+}
+.spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--card-border);
+  border-top: 3px solid var(--primary);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 24px;
+  margin-top: 60px;
+}
+/* GREEN LINING for info cards */
+.info-card {
+  background: var(--card);
+  border-radius: 24px;
+  padding: 24px;
+  border: 2px solid var(--primary);
+  transition: 0.2s;
+}
+.info-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 24px var(--primary-glow);
+}
+.info-card h4 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 1.1rem;
+  color: var(--primary);
+}
+.footer {
+  text-align: center;
+  padding: 40px 24px;
+  border-top: 1px solid var(--card-border);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+@media (max-width: 640px) {
+  .container { padding: 20px 16px; }
+  .tool-header h1 { font-size: 1.8rem; flex-direction: column; }
+  .btn { padding: 10px 20px; }
+}
+</style>
+</head>
+<body>
+
+<div class="navbar">
+  <div class="logo"><i data-lucide="layout-template"></i> Jessa Tools</div>
+  <div class="toggle" onclick="toggleMode()"><i data-lucide="moon" id="theme-icon"></i></div>
+</div>
+
+<div class="container">
+  <div class="tool-header">
+    <h1>
+      Merge PDF
+      <a href=" " class="" id=""><i data-lucide="KUMUSTA"></i> </a >
+    </h1>
+    <p class="description">Combine multiple PDFs into one document, private, no file size limits.</p >
+    <div class="feature-badges">
+      <span class="badge"> Digital nga Kinabuhi, Gipasimple</span>
+      <span class="badge"> Paspas ug Yano</span>
+      <span class="badge"> Digital Life Simplified</span>
+      <span class="badge"> Ultimate Toolkit</span>
+    </div>
+  </div>
+
+  <div class="dropzone" id="dropzone">
+    <i data-lucide="cloud-upload"></i>
+    <p><strong>Drop PDF files here</strong> or click to browse</p >
+    <small>Supports multiple PDFs, up to 150MB each (depending on memory).</small>
+    <div class="file-actions">
+      <button class="browse-btn" id="browseBtn"><i data-lucide="folder-open"></i> Browse files</button>
+    </div>
+    <input type="file" id="fileInput" multiple accept=".pdf" style="display: none;">
+  </div>
+
+  <div class="file-list-section" id="fileListSection" style="display: none;">
+    <div class="file-list-header">
+      <h3><i data-lucide="list"></i> PDFs to merge <span id="fileCount"></span></h3>
+      <button class="clear-all" id="clearAllBtn">Clear all</button>
+    </div>
+    <ul class="file-grid" id="fileList"></ul>
+    <small style="color: var(--text-muted); display: block; margin-top: 12px;">☰ Drag to reorder — order determines final PDF sequence.</small>
+  </div>
+
+  <div class="action-buttons" id="actionButtons" style="display: none;">
+    <button class="btn btn-primary" id="mergeBtn"><i data-lucide="file-stack"></i> Merge PDFs</button>
+    <button class="btn-secondary" id="addMoreBtn"><i data-lucide="plus"></i> Add more files</button>
+  </div>
+
+  <div class="result-area" id="resultArea" style="display: none;">
+    <div id="mergeResult"></div>
+  </div>
+
+  <div class="info-grid">
+    <div class="info-card"><h4><i data-lucide="shield-check"></i> No quality loss</h4><p>Merging preserves original vector graphics and text.</p ></div>
+    <div class="info-card"><h4><i data-lucide="globe"></i> Works everywhere</h4><p>Windows, Mac, Linux, iOS, Android  any browser.</p ></div>
+    <div class="info-card"><h4><i data-lucide="lock"></i> 100% private</h4><p>Files never leave your device  processed locally.</p ></div>
+    <div class="info-card"><h4><i data-lucide="zap"></i> Instant merge</h4><p>Fast and simple.</p ></div>
+  </div>
+</div>
+
+<div class="footer">
+  © 2026 Jessa Tools · Developed by Jessa Mae  and Muwonge Derrick  · <span></span>
+</div>
+
+<script>
+  // ========== THEME MANAGEMENT ==========
+  function initIcons() { if (typeof lucide !== 'undefined') lucide.createIcons(); }
+  function setTheme(theme) {
+    const body = document.body;
+    const icon = document.getElementById("theme-icon");
+    if (theme === 'dark') {
+      body.classList.add('dark');
+      if (icon) icon.setAttribute("data-lucide", "sun");
+    } else {
+      body.classList.remove('dark');
+      if (icon) icon.setAttribute("data-lucide", "moon");
+    }
+    localStorage.setItem('jessa_theme', theme);
+    initIcons();
+  }
+  function toggleMode() {
+    const isDark = document.body.classList.contains('dark');
+    setTheme(isDark ? 'light' : 'dark');
+  }
+  const savedTheme = localStorage.getItem('jessa_theme');
+  if (savedTheme === 'dark') setTheme('dark');
+  else if (savedTheme === 'light') setTheme('light');
+  else {
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    setTheme(prefersDark ? 'dark' : 'light');
+  }
+
+  // ========== CORE STATE ==========
+  let selectedFiles = [];         // each item: { file, name, size }
+  let sortableInstance = null;
+  let currentMergeBlob = null;    // store generated blob for download
+  let currentMergeUrl = null;      // blob URL for preview / restart cleanup
+
+  // DOM elements
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+  const browseBtn = document.getElementById('browseBtn');
+  const fileListSection = document.getElementById('fileListSection');
+  const actionButtons = document.getElementById('actionButtons');
+  const fileListEl = document.getElementById('fileList');
+  const clearAllBtn = document.getElementById('clearAllBtn');
+  const mergeBtn = document.getElementById('mergeBtn');
+  const addMoreBtn = document.getElementById('addMoreBtn');
+  const resultArea = document.getElementById('resultArea');
+  const mergeResultDiv = document.getElementById('mergeResult');
+  const fileCountSpan = document.getElementById('fileCount');
+
+  function formatSize(bytes) {
+    if (bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>]/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[m] || m));
+  }
+
+  // Reliable download function (works on all modern browsers)
+  function downloadBlob(blob, fileName) {
+    if (!blob) {
+      alert("No merged file available. Please merge PDFs first.");
+      return;
+    }
+    try {
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 150);
+    } catch (err) {
+      console.error("Download failed:", err);
+      alert("Download failed. You can right-click the preview link and 'Save as'.");
+    }
+  }
+
+  // Revoke any previous merge blob to free memory
+  function revokeCurrentMergeBlob() {
+    if (currentMergeUrl) {
+      URL.revokeObjectURL(currentMergeUrl);
+      currentMergeUrl = null;
+    }
+    currentMergeBlob = null;
+  }
+
+  function renderFileList() {
+    if (selectedFiles.length === 0) {
+      fileListSection.style.display = 'none';
+      actionButtons.style.display = 'none';
+      resultArea.style.display = 'none';
+      revokeCurrentMergeBlob();
+      return;
+    }
+    fileListSection.style.display = 'block';
+    actionButtons.style.display = 'flex';
+    fileCountSpan.innerText = `(${selectedFiles.length})`;
+    fileListEl.innerHTML = '';
+    selectedFiles.forEach((item, idx) => {
+      const li = document.createElement('li');
+      li.className = 'file-item';
+      li.setAttribute('data-idx', idx);
+      li.innerHTML = `
+        <div class="drag-handle"><i data-lucide="grip-vertical"></i></div>
+        <div class="file-info">
+          <i data-lucide="file-text"></i>
+          <span class="file-name">${escapeHtml(item.name)}</span>
+          <span class="file-size">${formatSize(item.size)}</span>
+        </div>
+        <button class="remove-file" data-idx="${idx}"><i data-lucide="x"></i></button>
+      `;
+      fileListEl.appendChild(li);
+    });
+    initIcons();
+    document.querySelectorAll('.remove-file').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const idx = parseInt(btn.getAttribute('data-idx'));
+        if (!isNaN(idx)) {
+          selectedFiles.splice(idx, 1);
+          renderFileList();
+          if (sortableInstance) sortableInstance.option('disabled', false);
+          // Hide result area after files change
+          resultArea.style.display = 'none';
+          mergeResultDiv.innerHTML = '';
+          revokeCurrentMergeBlob();
+        }
+      });
+    });
+    if (sortableInstance) sortableInstance.destroy();
+    sortableInstance = new Sortable(fileListEl, {
+      handle: '.drag-handle',
+      animation: 180,
+      onEnd: () => {
+        const newOrder = [];
+        document.querySelectorAll('.file-item').forEach(item => {
+          const origIdx = parseInt(item.querySelector('.remove-file')?.getAttribute('data-idx'));
+          if (!isNaN(origIdx) && selectedFiles[origIdx]) newOrder.push(selectedFiles[origIdx]);
+        });
+        if (newOrder.length === selectedFiles.length) {
+          selectedFiles = newOrder;
+          renderFileList();
+        }
+      }
+    });
+  }
+
+  function addFiles(newFiles) {
+    let added = 0;
+    for (let f of newFiles) {
+      if (f.type !== 'application/pdf') {
+        alert(`"${f.name}" is not a PDF. Skipped.`);
+        continue;
+      }
+      if (f.size > 150 * 1024 * 1024) {
+        alert(`"${f.name}" exceeds 150MB and may cause memory issues. Skipped.`);
+        continue;
+              }
+      selectedFiles.push({ file: f, name: f.name, size: f.size });
+      added++;
+    }
+    if (added > 0) {
+      renderFileList();
+      resultArea.style.display = 'none';
+      mergeResultDiv.innerHTML = '';
+      revokeCurrentMergeBlob();
+    }
+  }
+
+  // MERGE ENGINE (fully local, preserves all pages)
+  async function performMerge() {
+    if (selectedFiles.length === 0) throw new Error("No PDF files selected.");
+    const mergedPdf = await PDFLib.PDFDocument.create();
+    for (let i = 0; i < selectedFiles.length; i++) {
+      const fileObj = selectedFiles[i].file;
+      const arrayBuffer = await fileObj.arrayBuffer();
+      let sourceDoc;
+      try {
+        sourceDoc = await PDFLib.PDFDocument.load(arrayBuffer);
+      } catch (err) {
+        throw new Error(`Failed to load ${fileObj.name}: ${err.message}. It might be corrupted or password-protected.`);
+      }
+      const pageIndices = sourceDoc.getPageIndices();
+      if (pageIndices.length === 0) continue;
+      const copiedPages = await mergedPdf.copyPages(sourceDoc, pageIndices);
+      copiedPages.forEach(page => mergedPdf.addPage(page));
+    }
+    if (mergedPdf.getPageCount() === 0) throw new Error("No valid pages found in selected PDFs.");
+    const mergedBytes = await mergedPdf.save();
+    return new Blob([mergedBytes], { type: 'application/pdf' });
+  }
+
+  // Display merge result with robust save + preview
+  function displayMergeResult(blob, fileName) {
+    const url = URL.createObjectURL(blob);
+    // Store globally for download & cleanup
+    revokeCurrentMergeBlob();
+    currentMergeBlob = blob;
+    currentMergeUrl = url;
+    const sizeMB = (blob.size / (1024 * 1024)).toFixed(2);
+    const sizeKB = (blob.size / 1024).toFixed(1);
+    const sizeDisplay = blob.size > 1024 * 1024 ? `${sizeMB} MB` : `${sizeKB} KB`;
+    
+    mergeResultDiv.innerHTML = `
+      <div style="text-align: left;">
+        <div style="background: var(--icon-bg); border-radius: 24px; padding: 24px;">
+          <h3><i data-lucide="check-circle"></i> Merge complete!</h3>
+          <p><strong>${escapeHtml(fileName)}</strong> — ${sizeDisplay}</p >
+          <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-top: 24px;">
+            <button id="saveMergedBtn" class="btn btn-primary" style="text-decoration: none;"><i data-lucide="download"></i> Save PDF</button>
+            <button id="previewMergedBtn" class="btn-secondary"><i data-lucide="eye"></i> Preview</button>
+            <button id="restartMergeBtn" class="btn-secondary"><i data-lucide="refresh-cw"></i> New merge</button>
+          </div>
+          <small style="margin-top: 18px; display: block; opacity: 0.8;">✅ 100% local — file never uploaded. Click Save to download merged PDF.</small>
+        </div>
+      </div>
+    `;
+    initIcons();
+    
+    // Save button: uses our robust downloadBlob function
+    const saveBtn = document.getElementById('saveMergedBtn');
+    if (saveBtn) {
+      saveBtn.addEventListener('click', () => {
+        if (currentMergeBlob) {
+          downloadBlob(currentMergeBlob, fileName);
+        } else {
+          alert("Merge data missing, please merge again.");
+        }
+      });
+    }
+    // Preview button
+    const previewBtn = document.getElementById('previewMergedBtn');
+    if (previewBtn) {
+      previewBtn.addEventListener('click', () => {
+        if (currentMergeUrl) window.open(currentMergeUrl, '_blank');
+        else alert("Preview not available. Please merge again.");
+      });
+    }
+    // Restart (clear everything)
+    const restartBtn = document.getElementById('restartMergeBtn');
+    if (restartBtn) {
+      restartBtn.addEventListener('click', () => {
+        selectedFiles = [];
+        renderFileList();
+        resultArea.style.display = 'none';
+        mergeResultDiv.innerHTML = '';
+        revokeCurrentMergeBlob();
+      });
+    }
+  }
+
+  mergeBtn.addEventListener('click', async () => {
+    if (selectedFiles.length === 0) {
+      alert('Please add PDF files to merge.');
+      return;
+    }
+    mergeBtn.disabled = true;
+    mergeBtn.innerHTML = '<div class="spinner" style="width:20px;height:20px;"></div> Merging...';
+    resultArea.style.display = 'block';
+    mergeResultDiv.innerHTML = '<div class="loading"><div class="spinner"></div> Processing PDFs locally (preserving quality)...</div>';
+    
+    try {
+      const blob = await performMerge();
+      const timestamp = Date.now();
+      const fileName = `merged_document_${timestamp}.pdf`;
+      displayMergeResult(blob, fileName);
+    } catch (err) {
+      console.error(err);
+      mergeResultDiv.innerHTML = `<div style="color:#ef4444; background: var(--card); padding: 24px; border-radius: 24px;">
+        <i data-lucide="alert-triangle"></i> <strong>Merge failed</strong><br>${escapeHtml(err.message)}<br><br>
+        <button id="retryMergeLocalBtn" class="btn-secondary">Try again</button>
+      </div>`;
+      initIcons();
+      const retryBtn = document.getElementById('retryMergeLocalBtn');
+      if (retryBtn) retryBtn.addEventListener('click', () => mergeBtn.click());
+    } finally {
+      mergeBtn.disabled = false;
+      mergeBtn.innerHTML = '<i data-lucide="file-stack"></i> Merge PDFs';
+      initIcons();
+    }
+  });
+
+  // Event listeners for UI
+  dropzone.addEventListener('click', () => fileInput.click());
+  browseBtn.addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
+  dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.style.borderColor = 'var(--primary)'; });
+  dropzone.addEventListener('dragleave', () => dropzone.style.borderColor = 'var(--dropzone-border)');
+  dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.style.borderColor = 'var(--dropzone-border)';
+    const files = Array.from(e.dataTransfer.files).filter(f => f.type === 'application/pdf');
+    if (files.length) addFiles(files);
+    else alert('Please drop PDF files only.');
+  });
+  fileInput.addEventListener('change', (e) => { 
+    if (e.target.files.length) addFiles(Array.from(e.target.files)); 
+    fileInput.value = ''; 
+  });
+  clearAllBtn.addEventListener('click', () => { 
+    selectedFiles = []; 
+    renderFileList(); 
+    resultArea.style.display = 'none'; 
+    mergeResultDiv.innerHTML = ''; 
+    revokeCurrentMergeBlob();
+  });
+  addMoreBtn.addEventListener('click', () => fileInput.click());
+
+  // YouTube tutorial dummy link (open in new tab)
+  document.getElementById('youtubeDummy')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    window.open('https://www.youtube.com/watch?v=dQw4w9WgXcQ', '_blank');
+  });
+
+  // Additional cleanup on page unload to revoke blob URLs
+  window.addEventListener('beforeunload', () => {
+    if (currentMergeUrl) URL.revokeObjectURL(currentMergeUrl);
+  });
+
+  initIcons();
+</script>
+</body>
+</html>

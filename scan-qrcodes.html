@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>QR Code Scanner · Jessa Tools</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            transition: background 0.3s, color 0.2s;
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        :root {
+            --primary: #22c55e;
+            --primary-glow: rgba(34,197,94,0.15);
+            --primary-dark: #16a34a;
+            --bg: #ffffff;
+            --text: #0a0c12;
+            --text-muted: #4b5563;
+            --card: #ffffff;
+            --card-border: rgba(0,0,0,0.05);
+            --card-shadow: 0 20px 35px -12px rgba(0,0,0,0.05);
+            --icon-bg: #f0fdf4;
+            --input-border: #e2e8f0;
+            --navbar-bg: rgba(255,255,255,0.85);
+            --success-bg: #f0fdf4;
+        }
+
+        body.dark {
+            --bg: #0f172a;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --card: #1e293b;
+            --card-border: #334155;
+            --card-shadow: 0 20px 35px -12px rgba(0,0,0,0.4);
+            --icon-bg: #14532d;
+            --input-border: #334155;
+            --navbar-bg: rgba(15,23,42,0.9);
+            --success-bg: #14532d;
+        }
+
+        .navbar {
+            position: sticky; top: 0; backdrop-filter: blur(16px);
+            background: var(--navbar-bg); border-bottom: 1px solid var(--card-border);
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 16px 8%; z-index: 100;
+        }
+        .logo { font-size: 1.7rem; font-weight: 800; display: flex; align-items: center; gap: 10px; color: var(--primary); }
+        .toggle { background: var(--card); width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 40px; cursor: pointer; border: 1px solid var(--card-border); transition: 0.25s; }
+        .toggle:hover { background: var(--icon-bg); border-color: var(--primary); transform: scale(0.96); }
+
+        .container { max-width: 680px; margin: 40px auto; padding: 0 20px; width: 100%; }
+        .tool-header { text-align: center; margin-bottom: 32px; }
+        .tool-header h1 { font-size: 2.2rem; font-weight: 800; color: var(--primary); margin-bottom: 8px; }
+        .tool-header p { color: var(--text-muted); font-size: 1rem; }
+
+        .main-card {
+            background: var(--card); border-radius: 32px; border: 2px solid var(--primary);
+            padding: 32px 28px; box-shadow: var(--card-shadow); display: flex; flex-direction: column; gap: 24px;
+        }
+        .section-title { font-weight: 600; font-size: 0.9rem; color: var(--text-muted); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+
+        .scanner-viewport {
+            position: relative; width: 100%; max-width: 400px; margin: 0 auto;
+            aspect-ratio: 1; border-radius: 20px; overflow: hidden;
+            border: 3px solid var(--primary); background: #000;
+            box-shadow: 0 0 0 8px var(--primary-glow);
+        }
+        .scanner-viewport video { width: 100%; height: 100%; object-fit: cover; }
+        .scanner-overlay { position: absolute; inset: 0; pointer-events: none; }
+        .scanner-overlay::before {
+            content: ''; position: absolute; inset: 15%;
+            border: 2px solid var(--primary); border-radius: 12px;
+            animation: scanPulse 2s ease-in-out infinite;
+        }
+        @keyframes scanPulse {
+            0%,100% { box-shadow: 0 0 0 0 rgba(34,197,94,0.3); }
+            50% { box-shadow: 0 0 20px 8px rgba(34,197,94,0.15); }
+        }
+        .scan-line { position: absolute; left: 15%; right: 15%; height: 2px; background: var(--primary); top: 15%; animation: scanMove 2.5s ease-in-out infinite; }
+        @keyframes scanMove { 0% { top: 15%; } 50% { top: 85%; } 100% { top: 15%; } }
+
+        .scanner-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #6b7280; padding: 40px; text-align: center; background: #111; width: 100%; height: 100%; }
+
+        .controls-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+        .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; padding: 12px 24px; border-radius: 40px; font-weight: 600; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; font-size: 0.95rem; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 18px var(--primary-glow); }
+        .btn-primary:disabled { background: #9ca3af; box-shadow: none; cursor: not-allowed; transform: none; }
+        .btn-outline { background: var(--card); border: 2px solid var(--primary); color: var(--primary); padding: 12px 24px; border-radius: 40px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; font-size: 0.95rem; }
+        .btn-outline:hover { background: var(--icon-bg); }
+
+        .dropzone-small {
+            border: 2px dashed var(--input-border); border-radius: 16px; padding: 20px;
+            text-align: center; cursor: pointer; transition: 0.25s; background: var(--bg);
+        }
+        .dropzone-small:hover { border-color: var(--primary); background: var(--icon-bg); }
+
+        .result-box { border-radius: 16px; padding: 20px; background: var(--success-bg); border: 1px solid var(--primary); display: none; }
+        .result-box.show { display: block; }
+        .result-type { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; color: var(--primary); margin-bottom: 6px; }
+        .result-content { font-size: 1rem; font-weight: 600; color: var(--text); word-break: break-all; margin-bottom: 12px; }
+        .btn-sm { padding: 8px 16px; border-radius: 30px; font-size: 0.8rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: 0.2s; border: 1px solid var(--card-border); background: var(--card); color: var(--text); }
+        .btn-sm:hover { border-color: var(--primary); background: var(--icon-bg); }
+
+        .history-list { list-style: none; display: flex; flex-direction: column; gap: 8px; max-height: 200px; overflow-y: auto; }
+        .history-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--bg); border-radius: 12px; border: 1px solid var(--card-border); font-size: 0.85rem; cursor: pointer; transition: 0.2s; }
+        .history-item:hover { border-color: var(--primary); background: var(--icon-bg); }
+        .history-item .time { font-size: 0.7rem; color: var(--text-muted); margin-left: auto; }
+
+        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--text); color: var(--bg); padding: 12px 24px; border-radius: 40px; font-size: 0.85rem; font-weight: 500; z-index: 100; transition: transform 0.25s; box-shadow: 0 8px 20px rgba(0,0,0,0.2); pointer-events: none; }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+        .toast.success { background: #16a34a; color: white; }
+        .toast.error { background: #dc2626; color: white; }
+
+        .footer { text-align: center; margin-top: auto; padding: 24px; font-size: 0.8rem; color: var(--text-muted); border-top: 1px var(--card-border) solid; }
+        .footer span { color: var(--primary); font-weight: 600; }
+
+        @media (max-width: 550px) {
+            .navbar { padding: 12px 5%; }
+            .logo { font-size: 1.4rem; }
+            .container { margin: 24px auto; }
+            .tool-header h1 { font-size: 1.8rem; }
+            .main-card { padding: 24px 18px; border-radius: 28px; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo"><i data-lucide="qr-code"></i> Jessa Tools</div>
+        <div class="toggle" onclick="toggleMode()"><i data-lucide="moon" id="theme-icon"></i></div>
+    </nav>
+
+    <main class="container">
+        <div class="tool-header">
+            <h1>QR Code Scanner</h1>
+            <p>Scan QR codes using your camera or upload an image</p>
+        </div>
+
+        <div class="main-card">
+            <!-- Scanner -->
+            <div>
+                <div class="section-title"><i data-lucide="scan"></i> Live Scanner</div>
+                <div class="scanner-viewport" id="scannerViewport">
+                    <video id="videoElement" autoplay playsinline muted style="display:none;"></video>
+                    <canvas id="hiddenCanvas" style="display:none;"></canvas>
+                    <div class="scanner-placeholder" id="scannerPlaceholder">
+                        <i data-lucide="camera-off" style="width:48px;height:48px;"></i>
+                        <span style="color:#9ca3af;margin-top:8px;">Camera is off</span>
+                    </div>
+                    <div class="scanner-overlay" id="scannerOverlay" style="display:none;">
+                        <div class="scan-line"></div>
+                    </div>
+                </div>
+                <div class="controls-row">
+                    <button class="btn-primary" id="startCameraBtn"><i data-lucide="camera"></i> Start Camera</button>
+                    <button class="btn-outline" id="stopCameraBtn" disabled><i data-lucide="camera-off"></i> Stop Camera</button>
+                </div>
+            </div>
+
+            <!-- Upload -->
+            <div>
+                <div class="section-title"><i data-lucide="upload"></i> Upload QR Image</div>
+                <div class="dropzone-small" id="imageDropzone">
+                    <i data-lucide="image" style="color:var(--primary);width:32px;height:32px;margin-bottom:8px;"></i>
+                    <p style="font-size:0.9rem;font-weight:500;">Click or drag an image here</p>
+                    <p style="font-size:0.75rem;color:var(--text-muted);">PNG, JPG, GIF</p>
+                    <input type="file" id="imageInput" hidden accept="image/*" />
+                </div>
+            </div>
+
+            <!-- Result -->
+            <div id="resultBox" class="result-box">
+                <div class="result-type" id="resultType">QR Code</div>
+                <div class="result-content" id="resultContent"></div>
+                <div style="display:flex;gap:8px;margin-top:12px;">
+                    <button class="btn-sm" id="copyBtn"><i data-lucide="copy" style="width:14px;height:14px;"></i> Copy</button>
+                    <button class="btn-sm" id="openUrlBtn" style="display:none;"><i data-lucide="external-link" style="width:14px;height:14px;"></i> Open URL</button>
+                </div>
+            </div>
+
+            <!-- History -->
+            <div>
+                <div class="section-title"><i data-lucide="history"></i> Scan History</div>
+                <ul class="history-list" id="historyList">
+                    <li style="color:var(--text-muted);text-align:center;padding:20px;">
+                        <i data-lucide="inbox" style="width:24px;height:24px;margin-bottom:4px;"></i>
+                        <span>No scans yet</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        © 2026 Jessa Tools · Designed by <span>Jessa Mae & Muwonge Derrick</span>
+    </footer>
+
+    <div class="toast" id="toast"></div>
+
+    <!-- Dark mode -->
+    <script>
+        (function() {
+            function initLucide() { if (typeof lucide !== 'undefined') lucide.createIcons(); }
+            window.toggleMode = function() {
+                document.body.classList.toggle('dark');
+                const icon = document.getElementById('theme-icon');
+                const isDark = document.body.classList.contains('dark');
+                if (icon) icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+                localStorage.setItem('jessa_theme', isDark ? 'dark' : 'light');
+                initLucide();
+            };
+            const saved = localStorage.getItem('jessa_theme');
+            if (saved === 'dark') {
+                document.body.classList.add('dark');
+                const icon = document.getElementById('theme-icon');
+                if (icon) icon.setAttribute('data-lucide', 'sun');
+            } else if (saved === 'light') {
+                document.body.classList.remove('dark');
+            } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.body.classList.add('dark');
+                const icon = document.getElementById('theme-icon');
+                if (icon) icon.setAttribute('data-lucide', 'sun');
+            }
+            initLucide();
+        })();
+    </script>
+
+    <script>
+        (function() {
+            function initIcons() { if (typeof lucide !== 'undefined') lucide.createIcons(); }
+
+            const videoElement = document.getElementById('videoElement');
+            const hiddenCanvas = document.getElementById('hiddenCanvas');
+            const canvasCtx = hiddenCanvas.getContext('2d', { willReadFrequently: true });
+            const scannerPlaceholder = document.getElementById('scannerPlaceholder');
+            const scannerOverlay = document.getElementById('scannerOverlay');
+            const startCameraBtn = document.getElementById('startCameraBtn');
+            const stopCameraBtn = document.getElementById('stopCameraBtn');
+            const imageDropzone = document.getElementById('imageDropzone');
+            const imageInput = document.getElementById('imageInput');
+            const resultBox = document.getElementById('resultBox');
+            const resultType = document.getElementById('resultType');
+            const resultContent = document.getElementById('resultContent');
+            const copyBtn = document.getElementById('copyBtn');
+            const openUrlBtn = document.getElementById('openUrlBtn');
+            const historyList = document.getElementById('historyList');
+            const toast = document.getElementById('toast');
+
+            let stream = null;
+            let animationFrameId = null;
+            let scanHistory = [];
+
+            try {
+                const saved = localStorage.getItem('jessa_qr_history');
+                if (saved) scanHistory = JSON.parse(saved);
+            } catch(e) {}
+
+            function saveHistory() {
+                localStorage.setItem('jessa_qr_history', JSON.stringify(scanHistory.slice(0, 50)));
+                renderHistory();
+            }
+
+            function addToHistory(data, type) {
+                scanHistory.unshift({ data, type, time: new Date().toLocaleString() });
+                if (scanHistory.length > 50) scanHistory.pop();
+                saveHistory();
+            }
+       function normalizeUrl(url) {
+ 
+  if (!/^https?:\/\//i.test(url) && !/^ftp:\/\//i.test(url) && !/^mailto:/i.test(url) && !/^tel:/i.test(url)) {
+   
+    if (!url.startsWith('//')) {
+      return 'https://' + url;
+    }
+  }
+  return url;
+}
+
+function openUrlInNewTab(url) {
+  if (!url || typeof url !== 'string') {
+    console.error('Please provide a valid URL');
+    return;
+  }
+
+ 
+  const normalizedUrl = normalizeUrl(url);
+
+  const anchor = document.createElement('a');
+  anchor.href = normalizedUrl;
+  anchor.target = '_blank';
+  anchor.rel = 'noopener noreferrer';
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+}
+
+            function renderHistory() {
+                if (scanHistory.length === 0) {
+                    historyList.innerHTML = `<li style="color:var(--text-muted);text-align:center;padding:20px;">
+                        <i data-lucide="inbox" style="width:24px;height:24px;margin-bottom:4px;"></i>
+                        <span>No scans yet</span></li>`;
+                } else {
+                    historyList.innerHTML = scanHistory.map((entry, i) => `
+                        <li class="history-item" onclick="viewHistoryItem(${i})">
+                            <i data-lucide="${entry.type === 'url' ? 'link' : 'text'}" style="width:16px;height:16px;color:var(--primary);"></i>
+                            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(entry.data.substring(0, 50))}</span>
+                            <span class="time">${entry.time}</span>
+                        </li>`).join('');
+                }
+                initIcons();
+            }
+
+            function escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            window.viewHistoryItem = function(index) {
+                const entry = scanHistory[index];
+                if (entry) displayResult(entry.data, entry.type);
+            };
+
+            function showToast(msg, type) {
+                toast.textContent = msg;
+                toast.className = 'toast ' + (type || '') + ' show';
+                setTimeout(() => toast.classList.remove('show'), 2600);
+            }
+
+            function displayResult(data, type) {
+                resultBox.classList.add('show');
+                resultContent.textContent = data;
+                resultType.textContent = type === 'url' ? 'URL Detected' : type === 'email' ? 'Email Detected' : 'Text / Data';
+                openUrlBtn.style.display = (type === 'url') ? 'inline-flex' : 'none';
+            }
+
+            function detectType(data) {
+                if (/^https?:\/\//i.test(data)) return 'url';
+                if (/^mailto:/i.test(data) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data)) return 'email';
+                return 'text';
+            }
+
+            function processScanResult(data) {
+                if (!data) return;
+                const type = detectType(data);
+                displayResult(data, type);
+                addToHistory(data, type);
+           openUrlInNewTab(data) 
+                
+                showToast('✅ QR Code scanned successfully!', 'success');
+            }
+
+            // --- Enhanced Robust Camera Scanner ---
+            async function startCamera() {
+                try {
+                    const constraints = {
+                        video: {
+                            facingMode: { ideal: 'environment' },
+                            width: { ideal: 1280 },
+                            height: { ideal: 720 }
+                        }
+                    };
+
+                    try {
+                        stream = await navigator.mediaDevices.getUserMedia(constraints);
+                    } catch (err) {
+                        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                    }
+
+                    videoElement.srcObject = stream;
+                    videoElement.style.display = 'block';
+                    scannerPlaceholder.style.display = 'none';
+                    scannerOverlay.style.display = 'block';
+                    startCameraBtn.disabled = true;
+                    stopCameraBtn.disabled = false;
+
+                    await new Promise((resolve) => {
+                        videoElement.onloadedmetadata = () => {
+                            videoElement.play().then(resolve).catch(resolve);
+                        };
+                    });
+
+                    tick();
+                    showToast('📷 Camera active — point at a QR code', 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast('❌ Camera access denied or not available. Use HTTPS.', 'error');
+                }
+            }
+
+            function stopCamera() {
+                if (animationFrameId) {
+                    cancelAnimationFrame(animationFrameId);
+                    animationFrameId = null;
+                }
+                if (stream) {
+                    stream.getTracks().forEach(track => track.stop());
+                    stream = null;
+                }
+                videoElement.srcObject = null;
+                videoElement.style.display = 'none';
+                scannerPlaceholder.style.display = 'flex';
+                scannerOverlay.style.display = 'none';
+                startCameraBtn.disabled = false;
+                stopCameraBtn.disabled = true;
+            }
+
+            function tick() {
+                if (!videoElement.paused && !videoElement.ended && videoElement.readyState === videoElement.HAVE_ENOUGH_DATA) {
+                    const width = videoElement.videoWidth;
+                    const height = videoElement.videoHeight;
+
+                    if (width && height) {
+                        if (hiddenCanvas.width !== width || hiddenCanvas.height !== height) {
+                            hiddenCanvas.width = width;
+                            hiddenCanvas.height = height;
+                        }
+
+                        canvasCtx.drawImage(videoElement, 0, 0, width, height);
+                        const imageData = canvasCtx.getImageData(0, 0, width, height);
+
+                        if (typeof jsQR !== 'undefined') {
+                            const code = jsQR(imageData.data, imageData.width, imageData.height, {
+                                inversionAttempts: "dontInvert",
+                            }) || jsQR(imageData.data, imageData.width, imageData.height, {
+                                inversionAttempts: "onlyInvert",
+                            });
+
+                            if (code && code.data) {
+                                processScanResult(code.data);
+                                stopCamera();
+                                return;
+                            }
+                        }
+                    }
+                }
+                animationFrameId = requestAnimationFrame(tick);
+            }
+
+            startCameraBtn.addEventListener('click', startCamera);
+            stopCameraBtn.addEventListener('click', stopCamera);
+
+            // --- Image upload ---
+            imageDropzone.addEventListener('click', (e) => { e.stopPropagation(); imageInput.click(); });
+            imageDropzone.addEventListener('dragover', e => { e.preventDefault(); imageDropzone.style.borderColor = 'var(--primary)'; });
+            imageDropzone.addEventListener('dragleave', () => { imageDropzone.style.borderColor = 'var(--input-border)'; });
+            imageDropzone.addEventListener('drop', e => {
+                e.preventDefault();
+                imageDropzone.style.borderColor = 'var(--input-border)';
+                const files = e.dataTransfer.files;
+                if (files.length && files[0].type.startsWith('image/')) {
+                    imageInput.files = files;
+                    processImageFile(files[0]);
+                }
+            });
+            imageInput.addEventListener('change', () => {
+                if (imageInput.files.length > 0) processImageFile(imageInput.files[0]);
+            });
+
+            function processImageFile(file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const maxDim = 1200;
+                        let scale = 1;
+                        if (img.width > maxDim || img.height > maxDim) {
+                            scale = maxDim / Math.max(img.width, img.height);
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.floor(img.width * scale);
+                        canvas.height = Math.floor(img.height * scale);
+                        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+                        if (typeof jsQR !== 'undefined') {
+                            const code = jsQR(imageData.data, imageData.width, imageData.height, {
+                                inversionAttempts: "attemptBoth",
+                            });
+                            if (code && code.data) {
+                                processScanResult(code.data);
+                            } else {
+                                showToast('❌ No QR code found in this image', 'error');
+                            }
+                        } else {
+                            showToast('❌ QR library not loaded', 'error');
+                        }
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+
+            copyBtn.addEventListener('click', () => {
+                const text = resultContent.textContent;
+                if (text) {
+                    navigator.clipboard.writeText(text).then(() => showToast('📋 Copied!', 'success')).catch(() => showToast('❌ Copy failed', 'error'));
+                }
+            });
+
+            openUrlBtn.addEventListener('click', () => {
+                const text = resultContent.textContent;
+                if (text && /^https?:\/\//i.test(text)) window.open(text, '_blank', 'noopener,noreferrer');
+            });
+
+            window.addEventListener('beforeunload', () => stopCamera());
+
+            renderHistory();
+            initIcons();
+        })();
+    </script>
+</body>
+</html>

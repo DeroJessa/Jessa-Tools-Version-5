@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Handwriting to Text PDF · Jessa Tools</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://unpkg.com/lucide@latest">
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js">
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js">
+    </script> 
+    </script src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            transition: background 0.3s ease, color 0.2s ease;
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        :root {
+            --primary: #22c55e;
+            --primary-soft: #4ade80;
+            --primary-glow: rgba(34, 197, 94, 0.15);
+            --primary-dark: #16a34a;
+            --bg: #ffffff;
+            --text: #0a0c12;
+            --text-muted: #4b5563;
+            --card: #ffffff;
+            --card-border: rgba(0, 0, 0, 0.05);
+            --card-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.02);
+            --icon-bg: #f0fdf4;
+            --input-border: #e2e8f0;
+            --input-focus: #22c55e;
+            --navbar-bg: rgba(255, 255, 255, 0.85);
+            --danger: #ef4444;
+            --danger-bg: #fef2f2;
+        }
+
+        body.dark {
+            --bg: #0f172a;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --card: #1e293b;
+            --card-border: #334155;
+            --card-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.4);
+            --icon-bg: #14532d;
+            --input-border: #334155;
+            --input-focus: #4ade80;
+            --navbar-bg: rgba(15, 23, 42, 0.9);
+            --danger-bg: #451a1a;
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--input-border);
+            border-radius: 50px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        .navbar {
+            position: sticky;
+            top: 0;
+            backdrop-filter: blur(16px);
+            background: var(--navbar-bg);
+            border-bottom: 1px solid var(--card-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 8%;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.7rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--primary);
+            text-decoration: none;
+        }
+
+        .logo i {
+            width: 32px;
+            height: 32px;
+        }
+
+        .toggle {
+            background: var(--card);
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 40px;
+            cursor: pointer;
+            border: 1px solid var(--card-border);
+            transition: 0.25s;
+        }
+        .toggle:hover {
+            background: var(--icon-bg);
+            border-color: var(--primary);
+            transform: scale(0.96);
+        }
+
+        .container {
+            max-width: 820px;
+            margin: 32px auto;
+            padding: 0 20px;
+            width: 100%;
+            flex: 1;
+        }
+
+        .tool-header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+        .tool-header h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .tool-header h1 i {
+            width: 36px;
+            height: 36px;
+        }
+        .tool-header p {
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+
+        .main-card {
+            background: var(--card);
+            border-radius: 32px;
+            border: 2px solid var(--primary);
+            padding: 32px 28px;
+            box-shadow: var(--card-shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .dropzone {
+            border: 2px dashed var(--input-border);
+            border-radius: 20px;
+            padding: 32px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            background: var(--bg);
+            position: relative;
+        }
+        .dropzone:hover {
+            border-color: var(--primary);
+            background: var(--icon-bg);
+            transform: scale(0.98);
+        }
+        .dropzone i {
+            color: var(--primary);
+            width: 48px;
+            height: 48px;
+            margin-bottom: 12px;
+        }
+        .dropzone p {
+            margin: 4px 0;
+        }
+        .dropzone .sub {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+        .dropzone input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+            width: 100%;
+            height: 100%;
+        }
+
+        .file-loaded {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 18px;
+            background: var(--icon-bg);
+            border-radius: 16px;
+            border: 1px solid var(--primary);
+        }
+        .file-loaded span {
+            font-weight: 600;
+            color: var(--primary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 180px;
+        }
+        .btn-canvas {
+            padding: 8px 18px;
+            border-radius: 30px;
+            border: 1px solid var(--card-border);
+            background: var(--card);
+            color: var(--text);
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+            font-size: 0.85rem;
+        }
+        .btn-canvas:hover {
+            border-color: var(--primary);
+            background: var(--icon-bg);
+        }
+
+        .preview-area {
+            display: none;
+            flex-direction: column;
+            gap: 18px;
+        }
+        .preview-header {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text);
+        }
+        .preview-header i {
+            width: 20px;
+            height: 20px;
+        }
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 14px;
+            justify-items: center;
+        }
+        .preview-item {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            position: relative;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 12px;
+            border: 2px solid transparent;
+            transition: border 0.2s;
+        }
+        .preview-item.selected {
+            border-color: var(--primary);
+        }
+        .preview-item img {
+            border: 1px solid var(--input-border);
+            border-radius: 10px;
+            background: #fff;
+            width: 100%;
+            aspect-ratio: 4/3;
+            object-fit: cover;
+        }
+        .preview-item .remove-btn {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            background: var(--danger);
+            color: #fff;
+            border: none;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+            opacity: 0;
+        }
+        .preview-item:hover .remove-btn {
+            opacity: 1;
+        }
+        .preview-item .remove-btn:hover {
+            transform: scale(1.1);
+        }
+        .preview-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .gallery-controls {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+        .gallery-controls .btn-sm {
+            padding: 4px 12px;
+            border-radius: 20px;
+            border: 1px solid var(--input-border);
+            background: var(--bg);
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .gallery-controls .btn-sm:hover:not(:disabled) {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: var(--icon-bg);
+        }
+        .gallery-controls .btn-sm:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+        .gallery-controls .btn-sm i {
+            width: 14px;
+            height: 14px;
+        }
+
+        /* Editable textarea instead of static output */
+        .ocr-textarea {
+            width: 100%;
+            min-height: 120px;
+            max-height: 280px;
+            padding: 14px 18px;
+            border-radius: 16px;
+            border: 2px solid var(--input-border);
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', monospace;
+            font-size: 14px;
+            line-height: 1.7;
+            resize: vertical;
+            transition: border 0.2s;
+            outline: none;
+        }
+        .ocr-textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+        .ocr-textarea::placeholder {
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        .textarea-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 500;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+        .textarea-label i {
+            width: 18px;
+            height: 18px;
+            color: var(--primary);
+        }
+
+        .buttons-row {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+            font-family: inherit;
+            font-size: 0.95rem;
+        }
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px var(--primary-glow);
+        }
+        .btn-primary:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-outline {
+            background: var(--card);
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+            font-family: inherit;
+            font-size: 0.95rem;
+        }
+        .btn-outline:hover:not(:disabled) {
+            background: var(--icon-bg);
+        }
+        .btn-outline:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: #fff;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+            font-family: inherit;
+            font-size: 0.95rem;
+        }
+        .btn-danger:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(239, 68, 68, 0.25);
+        }
+        .btn-danger:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .btn .spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 2.5px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .tips-box {
+            background: var(--icon-bg);
+            border-radius: 16px;
+            padding: 14px 20px;
+            border: 1px solid var(--primary);
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .tips-box i {
+            color: var(--primary);
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+        .tips-box strong {
+            color: var(--text);
+        }
+
+        .toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 9999;
+            max-width: 380px;
+            width: 100%;
+        }
+        .toast {
+            padding: 14px 22px;
+            border-radius: 16px;
+            background: var(--card);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.14);
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideUp 0.3s ease;
+            border-left: 4px solid var(--primary);
+            color: var(--text);
+        }
+        .toast.success {
+            border-left-color: var(--primary);
+        }
+        .toast.error {
+            border-left-color: var(--danger);
+        }
+        .toast.info {
+            border-left-color: var(--primary);
+        }
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: auto;
+            padding: 24px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            border-top: 1px var(--card-border) solid;
+        }
+        .footer span {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        @media (max-width: 550px) {
+            .navbar {
+                padding: 12px 5%;
+            }
+            .logo {
+                font-size: 1.4rem;
+                gap: 6px;
+            }
+            .container {
+                margin: 20px auto;
+            }
+            .tool-header h1 {
+                font-size: 1.6rem;
+            }
+            .main-card {
+                padding: 20px 16px;
+                border-radius: 24px;
+            }
+            .preview-grid {
+                grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+                gap: 10px;
+            }
+            .buttons-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .buttons-row .btn {
+                justify-content: center;
+            }
+            .file-loaded span {
+                max-width: 100px;
+            }
+            .toast-container {
+                left: 12px;
+                right: 12px;
+                max-width: none;
+                bottom: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <a href="#" class="logo"><i data-lucide="pen-tool"></i> Jessa Tools</a>
+        <div class="toggle" onclick="toggleMode()">
+            <i data-lucide="moon" id="theme-icon"></i>
+        </div>
+    </nav>
+
+    <main class="container">
+
+        <div class="tool-header">
+            <h1>
+                <i data-lucide="file-text"></i>
+                Handwriting to Text PDF
+                <i data-lucide="file-text"></i>
+            </h1>
+            <p>Upload handwritten images, extract text, then edit and correct it before generating a searchable PDF.</p>
+        </div>
+
+        <div class="main-card">
+
+            <!-- Upload -->
+            <div id="uploadArea">
+                <div class="dropzone" id="dropzone">
+                    <i data-lucide="upload-cloud"></i>
+                    <p><strong>Click or drag &amp; drop handwritten images</strong></p>
+                    <p class="sub">PNG, JPG, WEBP, HEIC · Best with clear, legible handwriting</p>
+                    <input type="file" id="imageInput" accept="image/*" multiple />
+                </div>
+                <div id="fileInfo" style="display:none;" class="file-loaded">
+                    <i data-lucide="file-image" style="color: var(--primary);"></i>
+                    <span id="fileCount">0 images</span>
+                    <button class="btn-canvas" onclick="resetAll()" style="margin-left:auto;">Clear All</button>
+                </div>
+            </div>
+
+            <!-- Gallery -->
+            <div id="previewArea" class="preview-area">
+                <div class="preview-header">
+                    <i data-lucide="images"></i> Uploaded Images
+                    <span style="font-size:0.8rem; font-weight:400; color:var(--text-muted); margin-left:auto;" id="pageCount">0 pages</span>
+                </div>
+                <div id="previewGrid" class="preview-grid"></div>
+                <div class="gallery-controls">
+                    <button class="btn-sm" id="moveUpBtn" disabled><i data-lucide="arrow-up"></i> Move Up</button>
+                    <button class="btn-sm" id="moveDownBtn" disabled><i data-lucide="arrow-down"></i> Move Down</button>
+                    <button class="btn-sm" id="removeSelectedBtn" disabled style="color:var(--danger);"><i data-lucide="x"></i> Remove</button>
+                </div>
+            </div>
+
+            <!-- Editable OCR output -->
+            <div>
+                <div class="textarea-label">
+                    <span><i data-lucide="edit-3"></i> Extracted text — <strong style="color:var(--primary);">edit freely</strong></span>
+                    <span style="font-size:0.75rem; color:var(--text-muted);">Correct any OCR mistakes here</span>
+                </div>
+                <textarea id="ocrTextarea" class="ocr-textarea" placeholder="Run OCR to extract text, then edit it here."></textarea>
+            </div>
+
+            <!-- Tips -->
+            <div class="tips-box">
+                <i data-lucide="lightbulb"></i>
+                <div>
+                    <strong>✏️ Edit before PDF:</strong> OCR may not be perfect. You can <strong>edit the text above</strong> to fix errors, add missing words, or reformat. Then generate the PDF from your corrected text.
+                    <span style="display:block; margin-top:4px; font-size:0.8rem; color:var(--text-muted);">
+                        ⚠️ <strong>Note:</strong> Tesseract works best on printed text. For handwriting, manual corrections are recommended.
+                    </span>
+                </div>
+            </div>
+
+            <!-- Buttons -->
+            <div class="buttons-row">
+                <button class="btn-primary" id="extractBtn" disabled>
+                    <i data-lucide="scan"></i> Extract Text (OCR)
+                </button>
+                <button class="btn-outline" id="generatePdfBtn" disabled>
+                    <i data-lucide="file-output"></i> Generate Text PDF
+                </button>
+                <button class="btn-outline" id="downloadPdfBtn" disabled>
+                    <i data-lucide="download"></i> Download PDF
+                </button>
+                <button class="btn-outline" id="copyBtn" disabled>
+                    <i data-lucide="copy"></i> Copy Text
+                </button>
+            </div>
+
+        </div>
+
+    </main>
+
+    <footer class="footer">
+        © 2026 Jessa Tools · Designed by <span>Jessa Mae &amp; Muwonge Derrick</span>
+    </footer>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        (function() {
+            'use strict';
+
+            // ── DOM refs ──
+            const imageInput = document.getElementById('imageInput');
+            const dropzone = document.getElementById('dropzone');
+            const fileInfo = document.getElementById('fileInfo');
+            const fileCount = document.getElementById('fileCount');
+            const previewArea = document.getElementById('previewArea');
+            const previewGrid = document.getElementById('previewGrid');
+            const ocrTextarea = document.getElementById('ocrTextarea');
+            const pageCount = document.getElementById('pageCount');
+
+            const extractBtn = document.getElementById('extractBtn');
+            const generatePdfBtn = document.getElementById('generatePdfBtn');
+            const downloadPdfBtn = document.getElementById('downloadPdfBtn');
+            const copyBtn = document.getElementById('copyBtn');
+            const moveUpBtn = document.getElementById('moveUpBtn');
+            const moveDownBtn = document.getElementById('moveDownBtn');
+            const removeSelectedBtn = document.getElementById('removeSelectedBtn');
+            const toastContainer = document.getElementById('toastContainer');
+
+            // ── State ──
+            let images = [];
+            let rawExtractedPages = []; // keep original, but not used for PDF (textarea is source of truth)
+            let pdfBlob = null;
+            let isProcessing = false;
+            let idCounter = 0;
+            let selectedId = null;
+
+            // ── Helpers ──
+            function showToast(message, type = 'info') {
+                const toast = document.createElement('div');
+                toast.className = `toast ${type}`;
+                const icons = { info: 'ℹ️', success: '✅', error: '❌' };
+                toast.innerHTML = `${icons[type] || 'ℹ️'} ${message}`;
+                toastContainer.appendChild(toast);
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateX(30px)';
+                    toast.style.transition = '0.3s ease';
+                    setTimeout(() => toast.remove(), 350);
+                }, 4000);
+            }
+
+            function updateUI() {
+                const count = images.length;
+                fileCount.textContent = count + ' image' + (count !== 1 ? 's' : '');
+                pageCount.textContent = count + ' page' + (count !== 1 ? 's' : '');
+
+                if (count === 0) {
+                    fileInfo.style.display = 'none';
+                    dropzone.style.display = 'block';
+                    previewArea.style.display = 'none';
+                    previewGrid.innerHTML = '';
+                    extractBtn.disabled = true;
+                    generatePdfBtn.disabled = true;
+                    downloadPdfBtn.disabled = true;
+                    copyBtn.disabled = true;
+                    moveUpBtn.disabled = true;
+                    moveDownBtn.disabled = true;
+                    removeSelectedBtn.disabled = true;
+                    selectedId = null;
+                    ocrTextarea.value = '';
+                    ocrTextarea.placeholder = 'Run OCR to extract text, then edit it here.';
+                    return;
+                }
+
+                fileInfo.style.display = 'flex';
+                dropzone.style.display = 'none';
+                previewArea.style.display = 'flex';
+
+                // Render gallery
+                let html = '';
+                images.forEach((img, idx) => {
+                    const isSelected = selectedId === img.id;
+                    html += `
+                        <div class="preview-item ${isSelected ? 'selected' : ''}" data-id="${img.id}">
+                            <img src="${img.dataUrl}" alt="${img.name}" loading="lazy" />
+                            <button class="remove-btn" data-id="${img.id}" title="Remove">✕</button>
+                            <div class="preview-label">#${idx + 1}</div>
+                        </div>
+                    `;
+                });
+                previewGrid.innerHTML = html;
+
+                previewGrid.querySelectorAll('.preview-item').forEach(el => {
+                    el.addEventListener('click', (e) => {
+                        if (e.target.closest('.remove-btn')) return;
+                        const id = Number(el.dataset.id);
+                        selectedId = (selectedId === id) ? null : id;
+                        updateUI();
+                    });
+                });
+
+                previewGrid.querySelectorAll('.remove-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const id = Number(btn.dataset.id);
+                        removeImage(id);
+                    });
+                });
+
+                // Check if textarea has content (edited or from OCR)
+                const hasText = ocrTextarea.value.trim().length > 0;
+                const hasImages = count > 0;
+
+                extractBtn.disabled = !hasImages || isProcessing;
+                generatePdfBtn.disabled = !hasText || isProcessing;
+                downloadPdfBtn.disabled = pdfBlob === null || isProcessing;
+                copyBtn.disabled = !hasText || isProcessing;
+
+                const selIdx = images.findIndex(img => img.id === selectedId);
+                moveUpBtn.disabled = selIdx <= 0 || isProcessing;
+                moveDownBtn.disabled = selIdx === -1 || selIdx >= images.length - 1 || isProcessing;
+                removeSelectedBtn.disabled = selIdx === -1 || isProcessing;
+            }
+
+            // ── Image management ──
+            function addImages(files) {
+                const valid = Array.from(files).filter(f => f.type.startsWith('image/'));
+                if (!valid.length) {
+                    showToast('Please select valid image files.', 'error');
+                    return;
+                }
+
+                let loaded = 0;
+                valid.forEach(file => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        images.push({
+                            id: ++idCounter,
+                            dataUrl: e.target.result,
+                            name: file.name
+                        });
+                        loaded++;
+                        if (loaded === valid.length) {
+                            images.sort((a, b) => a.id - b.id);
+                            // Reset text and PDF
+                            ocrTextarea.value = '';
+                            ocrTextarea.placeholder = 'Run OCR to extract text, then edit it here.';
+                            pdfBlob = null;
+                            selectedId = null;
+                            updateUI();
+                            showToast(`Added ${valid.length} image(s).`, 'success');
+                        }
+                    };
+                    reader.onerror = () => showToast(`Failed to read ${file.name}`, 'error');
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            function removeImage(id) {
+                const idx = images.findIndex(img => img.id === id);
+                if (idx === -1) return;
+                images.splice(idx, 1);
+                if (selectedId === id) selectedId = null;
+                // Don't clear textarea if there are still images, but we might want to reset if no images left
+                if (images.length === 0) {
+                    ocrTextarea.value = '';
+                    ocrTextarea.placeholder = 'Run OCR to extract text, then edit it here.';
+                    pdfBlob = null;
+                }
+                updateUI();
+                showToast('Image removed.', 'info');
+            }
+
+            function moveSelected(direction) {
+                if (selectedId === null) return;
+                const idx = images.findIndex(img => img.id === selectedId);
+                if (idx === -1) return;
+                const newIdx = idx + direction;
+                if (newIdx < 0 || newIdx >= images.length) return;
+                [images[idx], images[newIdx]] = [images[newIdx], images[idx]];
+                // We don't reset text because user might have edited; but we might want to indicate order changed.
+                updateUI();
+                showToast('Reordered.', 'info');
+            }
+
+            function removeSelected() {
+                if (selectedId === null) return;
+                removeImage(selectedId);
+            }
+
+            function resetAll() {
+                if (!images.length) return;
+                if (!confirm('Remove all images?')) return;
+                images = [];
+                ocrTextarea.value = '';
+                ocrTextarea.placeholder = 'Run OCR to extract text, then edit it here.';
+                pdfBlob = null;
+                selectedId = null;
+                updateUI();
+                showToast('All cleared.', 'info');
+            }
+
+            // ── OCR ──
+            async function extractOCR() {
+                if (!images.length) {
+                    showToast('No images to process.', 'error');
+                    return;
+                }
+
+                isProcessing = true;
+                extractBtn.disabled = true;
+                extractBtn.innerHTML = '<span class="spinner"></span> OCR running…';
+                ocrTextarea.placeholder = '⏳ Analyzing handwriting… please wait.';
+                ocrTextarea.value = '';
+
+                const pageTexts = [];
+                try {
+                    for (let i = 0; i < images.length; i++) {
+                        const img = images[i];
+                        const result = await Tesseract.recognize(img.dataUrl, 'eng', {
+                            logger: (m) => {}
+                        });
+                        const text = result.data.text.trim();
+                        pageTexts.push(text || '(no text detected)');
+                    }
+
+                    // Combine with page markers
+                    let combined = '';
+                    pageTexts.forEach((text, idx) => {
+                        combined += `--- Page ${idx+1} ---\n${text}\n\n`;
+                    });
+                    ocrTextarea.value = combined;
+                    ocrTextarea.placeholder = 'Edit the text as needed, then generate PDF.';
+                    pdfBlob = null;
+                    updateUI();
+                    showToast(`OCR complete! You can now edit the text.`, 'success');
+                } catch (err) {
+                    console.error(err);
+                    ocrTextarea.value = '❌ OCR error: ' + err.message;
+                    showToast('OCR failed: ' + err.message, 'error');
+                } finally {
+                    isProcessing = false;
+                    extractBtn.innerHTML = '<i data-lucide="scan"></i> Extract Text (OCR)';
+                    extractBtn.disabled = images.length === 0;
+                    updateUI();
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                }
+            }
+
+            // ── Generate Text PDF from textarea content ──
+            function generateTextPDF() {
+                const text = ocrTextarea.value.trim();
+                if (!text) {
+                    showToast('No text to generate PDF. Run OCR or type something.', 'error');
+                    return;
+                }
+
+                isProcessing = true;
+                generatePdfBtn.disabled = true;
+                generatePdfBtn.innerHTML = '<span class="spinner"></span> Generating…';
+
+                try {
+                    const { jsPDF } = window.jspdf;
+                    const pdf = new jsPDF('p', 'mm', 'a4');
+                    const margin = 20;
+                    const maxWidth = 170;
+                    const lineHeight = 7;
+                    const fontSize = 12;
+
+                    pdf.setFontSize(fontSize);
+                    let y = margin;
+
+                    // Split text into lines (respecting user's line breaks)
+                    const lines = text.split('\n');
+                    lines.forEach(line => {
+                        const wrappedLines = pdf.splitTextToSize(line, maxWidth);
+                        wrappedLines.forEach(wrapped => {
+                            if (y + lineHeight > 297 - margin) {
+                                pdf.addPage();
+                                y = margin;
+                            }
+                            pdf.text(wrapped, margin, y);
+                            y += lineHeight;
+                        });
+                        // Add a small gap after each line break
+                        y += 2;
+                    });
+
+                    pdfBlob = pdf.output('blob');
+                    downloadPdfBtn.disabled = false;
+                    showToast('Text PDF generated successfully!', 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Failed to generate PDF: ' + err.message, 'error');
+                } finally {
+                    isProcessing = false;
+                    generatePdfBtn.innerHTML = '<i data-lucide="file-output"></i> Generate Text PDF';
+                    generatePdfBtn.disabled = false;
+                    updateUI();
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                }
+            }
+
+            function downloadPDF() {
+                if (!pdfBlob) {
+                    showToast('Generate a PDF first.', 'error');
+                    return;
+                }
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(pdfBlob);
+                link.download = `handwriting-text-${new Date().toISOString().slice(0,10)}.pdf`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+                showToast('PDF downloaded!', 'success');
+            }
+
+            // ── Copy text from textarea ──
+            function copyText() {
+                const text = ocrTextarea.value.trim();
+                if (!text) {
+                    showToast('No text to copy.', 'error');
+                    return;
+                }
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast('Text copied to clipboard!', 'success');
+                }).catch(() => {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(ta);
+                    showToast('Text copied!', 'success');
+                });
+            }
+
+            // ── Event listeners ──
+
+            imageInput.addEventListener('change', (e) => {
+                if (e.target.files.length) {
+                    addImages(e.target.files);
+                }
+                imageInput.value = '';
+            });
+
+            dropzone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropzone.style.borderColor = 'var(--primary)';
+            });
+            dropzone.addEventListener('dragleave', () => {
+                dropzone.style.borderColor = 'var(--input-border)';
+            });
+            dropzone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropzone.style.borderColor = 'var(--input-border)';
+                if (e.dataTransfer.files.length) {
+                    imageInput.files = e.dataTransfer.files;
+                    imageInput.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            });
+
+            // Clicking the dropzone opens the file picker (the input is inside)
+
+            moveUpBtn.addEventListener('click', () => moveSelected(-1));
+            moveDownBtn.addEventListener('click', () => moveSelected(1));
+            removeSelectedBtn.addEventListener('click', removeSelected);
+
+            extractBtn.addEventListener('click', extractOCR);
+            generatePdfBtn.addEventListener('click', generateTextPDF);
+            downloadPdfBtn.addEventListener('click', downloadPDF);
+            copyBtn.addEventListener('click', copyText);
+
+            // ── Theme toggle ──
+            window.toggleMode = function() {
+                document.body.classList.toggle('dark');
+                const icon = document.getElementById('theme-icon');
+                const isDark = document.body.classList.contains('dark');
+                icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+                localStorage.setItem('jessa_theme', isDark ? 'dark' : 'light');
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            };
+
+            const savedTheme = localStorage.getItem('jessa_theme');
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark');
+                document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+            } else if (savedTheme === 'light') {
+                document.body.classList.remove('dark');
+            } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.body.classList.add('dark');
+                document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+            }
+
+            // ── Keyboard shortcuts ──
+            document.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                    if (!extractBtn.disabled) {
+                        e.preventDefault();
+                        extractOCR();
+                    }
+                }
+            });
+
+            // ── Init icons ──
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+
+            // ── Init UI ──
+            updateUI();
+            showToast('👋 Upload handwritten images, run OCR, then edit the text before PDF.', 'info');
+
+        })();
+    </script>
+
+</body>
+</html>

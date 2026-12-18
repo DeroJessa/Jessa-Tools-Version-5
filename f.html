@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Memory Match</title>
+  <!-- Fonts & Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <style>
+    /*— Reset & Base —*/
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; }
+    body {
+      display: flex; flex-direction: column;
+      font-family: 'Poppins', sans-serif;
+      font-size: clamp(14px, 2.5vw, 18px);
+      background: var(--bg);
+      color: var(--text);
+      transition: background .4s, color .4s;
+    }
+    button, select { font-family: inherit; }
+
+    :root {
+      --primary: #8619F5;
+      --bg-light: #f0f2f5;
+      --bg-dark: #1e1e1e;
+      --text-light: #333;
+      --text-dark: #eee;
+      --card-front: #fff;
+      --radius: 16px;
+      --shadow-light: rgba(0,0,0,0.1);
+      --shadow-dark: rgba(0,0,0,0.6);
+      --glass-light: rgba(255,255,255,0.15);
+      --glass-dark: rgba(30,30,30,0.5);
+    }
+    [data-theme="light"] {
+      --bg: var(--bg-light);
+      --text: var(--text-light);
+      --shadow: var(--shadow-light);
+      --glass: var(--glass-light);
+    }
+    [data-theme="dark"] {
+      --bg: var(--bg-dark);
+      --text: var(--text-dark);
+      --shadow: var(--shadow-dark);
+      --glass: var(--glass-dark);
+    }
+
+    /*— Splash —*/
+    #splash {
+      position: fixed; inset: 0;
+      background: linear-gradient(135deg, #5d0fd4, var(--primary));
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #fff; text-align: center; z-index: 100;
+      padding: 1rem;
+    }
+    #splash .logo { font-size: clamp(3rem, 10vw, 5rem); margin-bottom: .5em; animation: popin .6s ease; }
+    #splash h1 { font-size: clamp(2rem, 8vw, 3rem); font-weight: 700; animation: slidein .6s .2s both; }
+    #splash button {
+      margin-top: 1.5rem; padding: .6rem 2rem;
+      font-size: 1rem; font-weight: 500;
+      color: var(--primary); background: #fff;
+      border: none; border-radius: var(--radius);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      cursor: pointer; transition: transform .2s;
+    }
+    #splash button:hover { transform: translateY(-3px); }
+    #splash .footer { position: absolute; bottom: 1rem; font-size: .9rem; }
+
+    /*— Game Container —*/
+    #game {
+      display: none;
+      flex: 1;
+      width: 100%; max-width: 600px;
+      margin: 0 auto;
+      padding: 1rem;
+      overflow-y: auto;
+    }
+    header {
+      display: flex; align-items: center; gap: .5rem;
+      margin-bottom: 1rem;
+    }
+    header .logo { font-size: 2rem; color: var(--primary); }
+    header h1 { font-size: 1.5rem; font-weight: 500; flex: 1; text-align: center; }
+
+    /*— Shared Icon‑Button Style —*/
+    .icon-btn {
+      width: 2.5em; height: 2.5em;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--glass); border: none; border-radius: 50%;
+      font-size: 1.2rem; color: var(--primary);
+      cursor: pointer; transition: background .3s, transform .2s;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,0.2); transform: scale(1.1); }
+    .icon-btn:active { transform: scale(0.95); }
+
+    /*— Controls —*/
+    .controls {
+      display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
+      padding: .5rem 1rem; margin-bottom: 1rem;
+      background: var(--glass); backdrop-filter: blur(12px);
+      border-radius: var(--radius);
+      box-shadow: 0 4px 20px var(--shadow);
+    }
+    .controls label {
+      display: flex; align-items: center; gap: .4rem;
+      font-weight: 500;
+    }
+    .controls select {
+      appearance: none; -webkit-appearance: none;
+      padding: .4rem .8rem;
+      border-radius: var(--radius); border: none;
+      background: rgba(255,255,255,0.8);
+      font-size: 1rem; cursor: pointer;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.1);
+      transition: background .4s;
+    }
+    .controls select:focus { background: #fff; }
+
+    /*— Stats —*/
+    #stats {
+      text-align: center; margin-bottom: 1rem;
+      font-size: 1rem;
+    }
+
+    /*— Board —*/
+    #board {
+      display: grid; gap: .75rem;
+      grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+      perspective: 800px;
+    }
+    .card {
+      position: relative; width: 100%; padding-top: 100%;
+      border-radius: var(--radius); overflow: hidden;
+      box-shadow: 0 6px 18px var(--shadow);
+      cursor: pointer; transition: transform .2s, box-shadow .3s;
+      background: var(--card-front);
+    }
+    .card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px var(--shadow); }
+    .card-inner {
+      position: absolute; inset: 0; transition: transform .6s;
+      transform-style: preserve-3d;
+    }
+    .card.flipped .card-inner { transform: rotateY(180deg); }
+    .card-face {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      backface-visibility: hidden; font-size: 1.6rem;
+    }
+    .card-back { background: var(--primary); color: #fff; }
+    .card-front { transform: rotateY(180deg); }
+
+    /*— Message & Restart —*/
+    #message {
+      text-align: center; font-weight: 500; margin-top: 1rem;
+      min-height: 1.2em;
+    }
+    #restart {
+      display: block; margin: 1rem auto;
+      padding: .6rem 1.4rem; font-size: 1rem;
+      background: var(--primary); color: #fff; border: none;
+      border-radius: var(--radius); cursor: pointer;
+      box-shadow: 0 4px 12px var(--shadow);
+      transition: transform .2s, background .4s;
+    }
+    #restart:hover { transform: translateY(-2px); background: #9c3dfb; }
+    #restart:active { transform: scale(0.95); }
+
+    /*— Info Overlay —*/
+    .overlay {
+      position: fixed; inset: 0;
+      display: none; align-items: center; justify-content: center;
+      background: rgba(0,0,0,0.7); z-index: 200;
+    }
+    .overlay.active { display: flex; }
+    .overlay .panel {
+      background: var(--bg);
+      color: var(--text);
+      padding: 1.5rem; border-radius: var(--radius);
+      width: 90%; max-width: 360px;
+      box-shadow: 0 8px 24px var(--shadow);
+      backdrop-filter: blur(6px);
+      position: relative; text-align: left; line-height: 1.4;
+    }
+    .overlay .panel h3 { margin-bottom: .5rem; color: var(--primary); }
+    .overlay .panel p, .overlay .panel ul { margin-bottom: 1rem; font-size: .95rem; }
+    .overlay .panel ul { padding-left: 1.2rem; }
+    .overlay .panel ul li { margin-bottom: .4rem; }
+    .overlay .close-btn {
+      position: absolute; top: .6rem; right: .6rem;
+      background: none; border: none; font-size: 1.2rem;
+      cursor: pointer; color: var(--text);
+    }
+
+    /*— Animations —*/
+    @keyframes popin { from {transform:scale(0);opacity:0;} to {transform:scale(1);opacity:1;} }
+    @keyframes slidein { from {transform:translateY(20px);opacity:0;} to {transform:translateY(0);opacity:1;} }
+  </style>
+</head>
+<body>
+
+  <!-- Splash -->
+  <div id="splash">
+    <div class="logo"><i class="fas fa-th-large"></i></div>
+    <h1>Memory Match</h1>
+    <button id="play-now">Play Now</button>
+    <div class="footer"><span class="from">From </span><span class="dero">Dero</span></div>
+  </div>
+
+  <!-- Game -->
+  <div id="game">
+    <header>
+      <button class="icon-btn back-btn" onclick="window.history.back()">
+        <i class="fas fa-arrow-left"></i>
+      </button>
+      <div class="logo"><i class="fas fa-th-large"></i></div>
+      <h1>Memory Match</h1>
+    </header>
+
+    <div class="controls">
+      <label for="topic-select"><i class="fas fa-list"></i> Topic:</label>
+      <select id="topic-select">
+        <option value="animals">Animals</option>
+        <option value="fruits">Fruits</option>
+        <option value="shapes">Shapes</option>
+        <option value="gadgets">Gadgets</option>
+        <option value="vehicles">Vehicles</option>
+        <option value="sports">Sports</option>
+        <option value="weather">Weather</option>
+        <option value="foods">Foods</option>
+        <option value="emotions">Emotions</option>
+        <option value="plants">Plants</option>
+        <option value="zodiac">Zodiac</option>
+        <option value="tools">Tools</option>
+        <option value="numbers">Numbers</option>
+        <option value="letters">Letters</option>
+        <option value="music">Music</option>
+        <option value="space">Space</option>
+      </select>
+      <button id="info-btn" class="icon-btn" title="How to play">
+        <i class="fas fa-info"></i>
+      </button>
+      <button id="theme-btn" class="icon-btn" title="Toggle theme">
+        <i class="fas fa-moon"></i>
+      </button>
+    </div>
+
+    <div id="stats">Moves: <span id="moves">0</span></div>
+    <div id="board"></div>
+    <div id="message"></div>
+    <button id="restart">Restart</button>
+  </div>
+
+  <!-- Info Overlay -->
+  <div id="info-overlay" class="overlay">
+    <div class="panel">
+      <button class="close-btn"><i class="fas fa-times"></i></button>
+      <h3>About Memory Match</h3>
+      <p>Flip two cards at a time to find matching pairs. Select a topic, then:</p>
+      <ul>
+        <li>Click any two cards to reveal.</li>
+        <li>If they match, they stay face-up.</li>
+        <li>If not, they flip back.</li>
+        <li>Match all pairs in as few moves as possible!</li>
+      </ul>
+      <p>Use the theme button to switch between light & dark modes.</p>
+    </div>
+  </div>
+
+  <script>
+    const body        = document.body;
+    const splash      = document.getElementById('splash');
+    const playNowBtn  = document.getElementById('play-now');
+    const game        = document.getElementById('game');
+    const topicSelect = document.getElementById('topic-select');
+    const board       = document.getElementById('board');
+    const movesEl     = document.getElementById('moves');
+    const messageEl   = document.getElementById('message');
+    const restartBtn  = document.getElementById('restart');
+    const infoBtn     = document.getElementById('info-btn');
+    const infoOverlay = document.getElementById('info-overlay');
+    const closeInfo   = infoOverlay.querySelector('.close-btn');
+    const themeBtn    = document.getElementById('theme-btn');
+
+    const topics = {
+      animals:  ['🐶','🐱','🦊','🦁','🐵','🐸','🐼','🦄'],
+      fruits:   ['🍎','🍌','🍇','🍉','🍓','🍍','🥝','🍒'],
+      shapes:   ['⬛','⬜','🔺','🔻','🟦','🟪','🟧','🟩'],
+      gadgets:  ['📱','💻','⌚','🎧','📷','🕹️','💡','🔋'],
+      vehicles: ['🚗','🚌','🚑','🚒','🚜','✈️','🚀','🚁'],
+      sports:   ['⚽','🏀','🏈','🎾','🏐','🥊','🏓','🏒'],
+      weather:  ['☀️','☁️','🌧️','⛈️','🌩️','🌨️','🌈','❄️'],
+      foods:    ['🍔','🍕','🌭','🍣','🍩','🍪','🥗','🍦'],
+      emotions: ['😀','😂','😢','😡','😍','😱','🤔','😴'],
+      plants:   ['🌵','🌲','🌳','🌴','🌷','🌹','🌻','🌸'],
+      zodiac:   ['♈','♉','♊','♋','♌','♍','♎','♏'],
+      tools:    ['🔨','🔧','🔩','⚙️','🪛','🔗','🪚','🪝'],
+      numbers:  ['1️⃣','2️⃣','3️⃣','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣'],
+      letters:  ['🅰️','🅱️','🆎','🆑','🅾️','🆔','🆘','🆚'],
+      music:    ['🎵','🎶','🎷','🎸','🎹','🥁','🎺','🎻'],
+      space:    ['🌑','🌒','🌓','🌔','🌕','🌖','🌗','🌘']
+    };
+
+    let cards = [], firstCard = null, secondCard = null;
+    let lockBoard = false, moves = 0, matches = 0;
+
+    playNowBtn.onclick = () => {
+      splash.style.display = 'none';
+      game.style.display = 'block';
+    };
+
+    function initGame() {
+      board.innerHTML = '';
+      messageEl.textContent = '';
+      moves = matches = 0;
+      movesEl.textContent = moves;
+
+      const icons = topics[topicSelect.value];
+      cards = [...icons, ...icons]
+        .sort(() => Math.random() - 0.5)
+        .map((icon, i) => ({ id: i, icon }));
+
+      cards.forEach(card => {
+        const el = document.createElement('div');
+        el.className = 'card';
+        el.dataset.id = card.id;
+        el.innerHTML = `
+          <div class="card-inner">
+            <div class="card-face card-back"></div>
+            <div class="card-face card-front">${card.icon}</div>
+          </div>`;
+        el.addEventListener('click', onCardClick);
+        board.appendChild(el);
+      });
+    }
+
+    function onCardClick(e) {
+      if (lockBoard) return;
+      const el = e.currentTarget;
+      if (el.classList.contains('flipped')) return;
+      el.classList.add('flipped');
+      if (!firstCard) { firstCard = el; return; }
+      secondCard = el; lockBoard = true;
+      moves++; movesEl.textContent = moves;
+      checkMatch();
+    }
+
+    function checkMatch() {
+      const a = +firstCard.dataset.id, b = +secondCard.dataset.id;
+      if (cards[a].icon === cards[b].icon) {
+        matches++; resetTurn();
+        if (matches === cards.length / 2) {
+          messageEl.textContent = 'You matched them all! 🎉';
+        }
+      } else {
+        setTimeout(() => {
+          firstCard.classList.remove('flipped');
+          secondCard.classList.remove('flipped');
+          resetTurn();
+        }, 600);
+      }
+    }
+
+    function resetTurn() {
+      firstCard = secondCard = null;
+      lockBoard = false;
+    }
+
+    infoBtn.onclick = () => infoOverlay.classList.add('active');
+    closeInfo.onclick = () => infoOverlay.classList.remove('active');
+    infoOverlay.onclick = e => {
+      if (e.target === infoOverlay) infoOverlay.classList.remove('active');
+    };
+
+    themeBtn.onclick = () => {
+      const dark = body.dataset.theme === 'dark';
+      body.dataset.theme = dark ? 'light' : 'dark';
+      themeBtn.innerHTML = dark ? '<i class="fas fa-moon"></i>' : '<i class="fas fa-sun"></i>';
+    };
+
+    topicSelect.onchange = initGame;
+    restartBtn.onclick  = initGame;
+
+    // Kick off the first board
+    initGame();
+  </script>
+</body>
+</html>

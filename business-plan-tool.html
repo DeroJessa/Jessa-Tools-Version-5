@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Business Plan · Jessa Tools</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://unpkg.com/lucide@latest">
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js">
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.5.31/dist/jspdf.plugin.autotable.min.js">
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            transition: background 0.3s ease, color 0.2s ease;
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        :root {
+            --primary: #22c55e;
+            --primary-soft: #4ade80;
+            --primary-glow: rgba(34, 197, 94, 0.20);
+            --primary-dark: #16a34a;
+            --bg: #ffffff;
+            --text: #0a0c12;
+            --text-muted: #4b5563;
+            --card: #ffffff;
+            --card-border: rgba(0, 0, 0, 0.05);
+            --card-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.02);
+            --icon-bg: #f0fdf4;
+            --input-border: #e2e8f0;
+            --input-focus: #22c55e;
+            --navbar-bg: rgba(255, 255, 255, 0.85);
+            --footer-border: #e5e7eb;
+            --section-bg: rgba(34, 197, 94, 0.04);
+        }
+
+        body.dark {
+            --bg: #0f172a;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --card: #1e293b;
+            --card-border: #334155;
+            --card-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.4);
+            --icon-bg: #14532d;
+            --input-border: #334155;
+            --input-focus: #4ade80;
+            --navbar-bg: rgba(15, 23, 42, 0.9);
+            --footer-border: #1e293b;
+            --section-bg: rgba(34, 197, 94, 0.06);
+        }
+
+        .navbar {
+            position: sticky;
+            top: 0;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            background: var(--navbar-bg);
+            border-bottom: 1px solid var(--card-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 8%;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.7rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--primary);
+        }
+        .logo svg {
+            width: 30px;
+            height: 30px;
+            stroke-width: 2.5;
+        }
+
+        .toggle {
+            background: var(--card);
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 40px;
+            cursor: pointer;
+            border: 1px solid var(--card-border);
+            transition: 0.25s;
+            color: var(--text);
+        }
+        .toggle:hover {
+            background: var(--icon-bg);
+            border-color: var(--primary);
+            transform: scale(0.96);
+        }
+
+        .container {
+            max-width: 780px;
+            margin: 40px auto;
+            padding: 0 20px;
+            width: 100%;
+            flex: 1;
+        }
+
+        .tool-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        .tool-header h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+        .tool-header p {
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+
+        .main-card {
+            background: var(--card);
+            border-radius: 32px;
+            border: 2px solid var(--primary);
+            padding: 32px 28px;
+            box-shadow: var(--card-shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .form-group label {
+            font-weight: 600;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text);
+        }
+        .form-group label .badge {
+            font-weight: 400;
+            font-size: 0.65rem;
+            background: var(--icon-bg);
+            color: var(--primary-dark);
+            padding: 2px 10px;
+            border-radius: 20px;
+            margin-left: 6px;
+        }
+        body.dark .form-group label .badge {
+            background: #14532d;
+            color: #4ade80;
+        }
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            padding: 11px 16px;
+            border-radius: 14px;
+            border: 2px solid var(--input-border);
+            background: var(--bg);
+            color: var(--text);
+            font-weight: 500;
+            font-size: 0.92rem;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: inherit;
+            width: 100%;
+        }
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            border-color: var(--primary);
+        }
+        .form-group textarea {
+            min-height: 60px;
+            resize: vertical;
+        }
+        .form-group textarea.medium {
+            min-height: 80px;
+        }
+        .form-group textarea.large {
+            min-height: 100px;
+        }
+        .form-group .hint {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .row-2col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+        .row-3col {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 14px;
+        }
+        .row-4col {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+            gap: 12px;
+        }
+
+        .section-divider {
+            border: none;
+            border-top: 2px dashed var(--card-border);
+            margin: 4px 0 8px 0;
+        }
+
+        .section-label {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 2px;
+        }
+        .section-label i {
+            width: 20px;
+            height: 20px;
+        }
+        .section-label .section-count {
+            font-size: 0.7rem;
+            font-weight: 400;
+            color: var(--text-muted);
+            margin-left: auto;
+        }
+
+        .section-wrap {
+            background: var(--section-bg);
+            border-radius: 14px;
+            padding: 14px 16px;
+            border-left: 4px solid var(--primary);
+        }
+
+        .buttons-row {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 12px 28px;
+            border-radius: 40px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+            font-size: 1rem;
+            font-family: inherit;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px var(--primary-glow);
+        }
+        .btn-primary:active {
+            transform: scale(0.97);
+        }
+        .btn-secondary {
+            background: none;
+            border: 1px solid var(--card-border);
+            color: var(--text-muted);
+            padding: 12px 28px;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 1rem;
+            font-weight: 500;
+            font-family: inherit;
+        }
+        .btn-secondary:hover {
+            background: var(--card-border);
+            color: var(--text);
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: auto;
+            padding: 24px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--footer-border);
+        }
+        .footer span {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        @media (max-width: 680px) {
+            .row-2col,
+            .row-3col,
+            .row-4col {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            .navbar {
+                padding: 12px 5%;
+            }
+            .logo {
+                font-size: 1.4rem;
+            }
+            .container {
+                margin: 24px auto;
+                padding: 0 14px;
+            }
+            .tool-header h1 {
+                font-size: 1.8rem;
+            }
+            .main-card {
+                padding: 18px 14px;
+                border-radius: 24px;
+                gap: 14px;
+            }
+            .buttons-row .btn-primary,
+            .buttons-row .btn-secondary {
+                flex: 1;
+                justify-content: center;
+                padding: 14px 16px;
+                font-size: 0.9rem;
+            }
+            .form-group textarea {
+                min-height: 50px;
+            }
+            .section-wrap {
+                padding: 10px 12px;
+            }
+            .section-label {
+                font-size: 0.95rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="logo"><i data-lucide="layout-template"></i> Jessa Tools</div>
+        <div class="toggle" onclick="toggleMode()" aria-label="Toggle theme"><i data-lucide="moon" id="theme-icon"></i></div>
+    </nav>
+
+    <main class="container">
+        <div class="tool-header">
+            <h1>Business Plan Template</h1>
+            <p>Complete all 35+ sections, every critical aspect covered for investors &amp; stakeholders</p>
+        </div>
+
+        <div class="main-card">
+            <!-- ===== PLAN NAME ===== -->
+            <div class="form-group">
+                <label for="planName"><i data-lucide="pencil"></i> Plan Name <span style="font-weight:400;color:var(--text-muted);font-size:0.75rem;">(required for download)</span></label>
+                <input type="text" id="planName" placeholder="e.g. My Startup Business Plan" value="Business Plan" />
+            </div>
+
+            <!-- ===== COMPANY OVERVIEW ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="building"></i> Company Overview <span class="section-count">1</span></div>
+            <div class="row-3col">
+                <div class="form-group">
+                    <label for="businessName">Business Name</label>
+                    <input type="text" id="businessName" placeholder="Acme Inc." />
+                </div>
+                <div class="form-group">
+                    <label for="date">Date</label>
+                    <input type="date" id="planDate" />
+                </div>
+                <div class="form-group">
+                    <label for="foundingDate">Founding Date</label>
+                    <input type="date" id="foundingDate" />
+                </div>
+            </div>
+            <div class="row-2col">
+                <div class="form-group">
+                    <label for="industry">Industry / Sector</label>
+                    <input type="text" id="industry" placeholder="e.g. Technology, Retail, Consulting" />
+                </div>
+                <div class="form-group">
+                    <label for="legalStructure">Legal Structure</label>
+                    <select id="legalStructure">
+                        <option value="">Select...</option>
+                        <option value="Sole Proprietorship">Sole Proprietorship</option>
+                        <option value="Partnership">Partnership</option>
+                        <option value="LLC">LLC</option>
+                        <option value="Corporation (C-Corp)">Corporation (C-Corp)</option>
+                        <option value="Corporation (S-Corp)">Corporation (S-Corp)</option>
+                        <option value="Non-Profit">Non-Profit</option>
+                        <option value="Cooperative">Cooperative</option>
+                        <option value="B-Corp">B-Corp</option>
+                    </select>
+                </div>
+            </div>
+            <div class="row-2col">
+                <div class="form-group">
+                    <label for="location">Headquarters Location</label>
+                    <input type="text" id="location" placeholder="City, State, Country" />
+                </div>
+                <div class="form-group">
+                    <label for="stage">Business Stage</label>
+                    <select id="stage">
+                        <option value="">Select...</option>
+                        <option value="Idea / Concept">Idea / Concept</option>
+                        <option value="Pre-Seed">Pre-Seed</option>
+                        <option value="Seed">Seed</option>
+                        <option value="Early Stage">Early Stage</option>
+                        <option value="Growth">Growth</option>
+                        <option value="Mature">Mature</option>
+                        <option value="Exit / Acquisition">Exit / Acquisition</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="companyDesc">Company Description</label>
+                <textarea id="companyDesc" placeholder="Describe your company, its history, and what makes it unique…" class="medium"></textarea>
+            </div>
+
+            <!-- ===== EXECUTIVE SUMMARY ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="file-text"></i> Executive Summary <span class="section-count">2</span></div>
+            <div class="form-group">
+                <label for="execSummary">Executive Summary</label>
+                <textarea id="execSummary" placeholder="Brief overview of your business, goals, and why it will succeed…" class="large"></textarea>
+            </div>
+
+            <!-- ===== PROBLEM & SOLUTION ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="lightbulb"></i> Problem &amp; Solution <span class="section-count">3</span></div>
+            <div class="row-2col">
+                <div class="form-group">
+                    <label for="problem">Problem Statement</label>
+                    <textarea id="problem" placeholder="What urgent problem does your business solve?" class="medium"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="solution">Your Solution</label>
+                    <textarea id="solution" placeholder="How does your product/service solve this problem uniquely?" class="medium"></textarea>
+                </div>
+            </div>
+
+            <!-- ===== MISSION, VISION, VALUES ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="target"></i> Mission, Vision &amp; Values <span class="section-count">4</span></div>
+            <div class="row-3col">
+                <div class="form-group">
+                    <label for="mission">Mission Statement</label>
+                    <textarea id="mission" placeholder="Core purpose…" style="min-height:55px;"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="vision">Vision Statement</label>
+                    <textarea id="vision" placeholder="Long-term aspiration…" style="min-height:55px;"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="values">Core Values</label>
+                    <textarea id="values" placeholder="Integrity, innovation, customer-first…" style="min-height:55px;"></textarea>
+                </div>
+            </div>
+
+            <!-- ===== PRODUCTS / SERVICES ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="package"></i> Products &amp; Services <span class="section-count">5</span></div>
+            <div class="form-group">
+                <label for="products">Products / Services Description</label>
+                <textarea id="products" placeholder="Describe your offerings in detail…" class="medium"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="usp">Unique Value Proposition (UVP)</label>
+                <textarea id="usp" placeholder="What makes your offering different and better than competitors?" class="medium"></textarea>
+            </div>
+
+            <!-- ===== BUSINESS MODEL ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="layout"></i> Business Model <span class="section-count">6</span></div>
+            <div class="form-group">
+                <label for="businessModel">Business Model Description</label>
+                <textarea id="businessModel" placeholder="How does your business operate? (B2B, B2C, marketplace, SaaS, subscription, franchise, etc.)" class="medium"></textarea>
+            </div>
+
+            <!-- ===== MARKET ANALYSIS ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="bar-chart-2"></i> Market Analysis <span class="section-count">7</span></div>
+            <div class="row-2col">
+                <div class="form-group">
+                    <label for="marketSize">Total Addressable Market (TAM)</label>
+                    <input type="text" id="marketSize" placeholder="e.g. $10B, 50M users" />
+                </div>
+                <div class="form-group">
+                    <label for="marketGrowth">Market Growth Rate</label>
+                    <input type="text" id="marketGrowth" placeholder="e.g. 15% CAGR" />
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="marketTrends">Market Trends &amp; Dynamics</label>
+                <textarea id="marketTrends" placeholder="Key trends, shifts, and drivers in your industry…" class="medium"></textarea>
+            </div>
+
+            <!-- ===== CUSTOMER SEGMENTS ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="users"></i> Customer Segments <span class="section-count">8</span></div>
+            <div class="row-2col">
+                <div class="form-group">
+                    <label for="targetMarket">Target Market / Customer Segments</label>
+                    <textarea id="targetMarket" placeholder="Demographics, psychographics, geographic, behavioral…" class="medium"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="customerPersona">Customer Persona</label>
+                    <textarea id="customerPersona" placeholder="Detailed profile of your ideal customer (age, income, pain points, goals)…" class="medium"></textarea>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="customerNeeds">Customer Needs &amp; Pain Points</label>
+                <textarea id="customerNeeds" placeholder="What do your customers really need? What frustrates them?" class="medium"></textarea>
+            </div>
+
+            <!-- ===== CHANNELS & RELATIONSHIPS ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="globe"></i> Channels &amp; Relationships <span class="section-count">9</span></div>
+            <div class="row-2col">
+                <div class="form-group">
+                    <label for="channels">Channels (Distribution)</label>
+                    <textarea id="channels" placeholder="How do you reach customers? (website, retail, partners, etc.)" class="medium"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="relationships">Customer Relationships</label>
+                    <textarea id="relationships" placeholder="How do you build and maintain customer relationships?" class="medium"></textarea>
+                </div>
+            </div>
+
+            <!-- ===== COMPETITIVE ANALYSIS ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="sword"></i> Competitive Analysis <span class="section-count">10</span></div>
+            <div class="form-group">
+                <label for="competition">Competitors &amp; Differentiation</label>
+                <textarea id="competition" placeholder="Who are your main competitors? What differentiates you from them?" class="medium"></textarea>
+            </div>
+            <div class="row-2col">
+                <div class="form-group">
+                    <label for="competitiveAdvantage">Competitive Advantage</label>
+                    <textarea id="competitiveAdvantage" placeholder="What unique advantage do you have? (technology, network, brand, etc.)" class="medium"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="barriers">Barriers to Entry</label>
+                    <textarea id="barriers" placeholder="What protects you from new competitors? (patents, expertise, network effects)" class="medium"></textarea>
+                </div>
+            </div>
+
+            <!-- ===== PESTLE ANALYSIS ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="globe"></i> PESTLE Analysis <span class="section-count">11</span></div>
+            <div class="row-3col">
+                <div class="form-group">
+                    <label for="political">Political</label>
+                    <textarea id="political" placeholder="Political factors affecting your business…" style="min-height:50px;"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="economic">Economic</label>
+                    <textarea id="economic" placeholder="Economic factors (inflation, growth, etc.)…" style="min-height:50px;"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="social">Social</label>
+                    <textarea id="social" placeholder="Social & cultural trends…" style="min-height:50px;"></textarea>
+                </div>
+            </div>
+            <div class="row-3col">
+                <div class="form-group">
+                    <label for="technological">Technological</label>
+                    <textarea id="technological" placeholder="Technology trends & disruptions…" style="min-height:50px;"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="legal">Legal</label>
+                    <textarea id="legal" placeholder="Laws, regulations, compliance…" style="min-height:50px;"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="environmental">Environmental</label>
+                    <textarea id="environmental" placeholder="Environmental factors, sustainability…" style="min-height:50px;"></textarea>
+                </div>
+            </div>
+
+            <!-- ===== PORTER'S FIVE FORCES ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="git-branch"></i> Porter's Five Forces <span class="section-count">12</span></div>
+            <div class="row-3col">
+                <div class="form-group">
+                    <label for="supplierPower">Supplier Power</label>
+                    <textarea id="supplierPower" placeholder="Supplier bargaining power…" style="min-height:50px;"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="buyerPower">Buyer Power</label>
+                    <textarea id="buyerPower" placeholder="Customer bargaining power…" style="min-height:50px;"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="threatNew">Threat of New Entrants</label>
+                    <textarea id="threatNew" placeholder="How easy is it for new competitors to enter?" style="min-height:50px;"></textarea>
+                </div>
+            </div>
+            <div class="row-2col">
+                <div class="form-group">
+                    <label for="threatSubstitutes">Threat of Substitutes</label>
+                    <textarea id="threatSubstitutes" placeholder="Are there alternative solutions?" style="min-height:50px;"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="industryRivalry">Industry Rivalry</label>
+                    <textarea id="industryRivalry" placeholder="How intense is competition in your industry?" style="min-height:50px;"></textarea>
+                </div>
+            </div>
+
+            <!-- ===== SWOT ANALYSIS ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="chart-scatter"></i> SWOT Analysis <span class="section-count">13</span></div>
+            <div class="row-2col">
+                <div class="form-group">
+                    <label for="strengths">Strengths <span class="badge">Internal</span></label>
+                    <textarea id="strengths" placeholder="Internal strengths…" style="min-height:55px;"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="weaknesses">Weaknesses <span class="badge">Internal</span></label>
+                    <textarea id="weaknesses" placeholder="Internal weaknesses…" style="min-height:55px;"></textarea>
+                </div>
+            </div>
+            <div class="row-2col">
+                <div class="form-group">
+                    <label for="opportunities">Opportunities <span class="badge">External</span></label>
+                    <textarea id="opportunities" placeholder="External opportunities…" style="min-height:55px;"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="threats">Threats <span class="badge">External</span></label>
+                    <textarea id="threats" placeholder="External threats…" style="min-height:55px;"></textarea>
+                </div>
+            </div>
+
+            <!-- ===== MARKETING & SALES ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="megaphone"></i> Marketing &amp; Sales <span class="section-count">14</span></div>
+            <div class="form-group">
+                <label for="marketing">Marketing Strategy</label>
+                <textarea id="marketing" placeholder="Branding, advertising, content marketing, social media, PR…" class="medium"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="salesStrategy">Sales Strategy</label>
+                <textarea id="salesStrategy" placeholder="Sales process, team structure, conversion tactics…" class="medium"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="pricingStrategy">Pricing Strategy</label>
+                <textarea id="pricingStrategy" placeholder="Pricing model, tiers, discount strategy, positioning…" class="medium"></textarea>
+            </div>
+
+            <!-- ===== KEY ACTIVITIES, RESOURCES, PARTNERS ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="link"></i> Key Activities, Resources &amp; Partners <span class="section-count">15</span></div>
+            <div class="row-3col">
+                <div class="form-group">
+                    <label for="keyActivities">Key Activities</label>
+                    <textarea id="keyActivities" placeholder="What must you do daily to succeed?" style="min-height:55px;"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="keyResources">Key Resources</label>
+                    <textarea id="keyResources" placeholder="People, capital, technology, IP…" style="min-height:55px;"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="keyPartners">Key Partnerships</label>
+                    <textarea id="keyPartners" placeholder="Suppliers, distributors, investors, alliances…" style="min-height:55px;"></textarea>
+                </div>
+            </div>
+
+            <!-- ===== REVENUE & FINANCIALS ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="dollar-sign"></i> Revenue &amp; Financials <span class="section-count">16</span></div>
+            <div class="row-2col">
+                <div class="form-group">
+                    <label for="revenueStreams">Revenue Streams</label>
+                    <textarea id="revenueStreams" placeholder="How do you make money? (subscriptions, one-time, licensing, etc.)" class="medium"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="financials">Financial Projections</label>
+                    <textarea id="financials" placeholder="Revenue, costs, profit margins, cash flow projections…" class="medium"></textarea>
+                </div>
+            </div>
+            <div class="row-2col">
+                <div class="form-group">
+                    <label for="breakEven">Break-Even Analysis</label>
+                    <textarea id="breakEven" placeholder="When will you break even? What are your break-even numbers?" class="medium"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="costStructure">Cost Structure</label>
+                    <textarea id="costStructure" placeholder="Fixed costs, variable costs, operating expenses…" class="medium"></textarea>
+                </div>
+            </div>
+
+            <!-- ===== FUNDING ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="credit-card"></i> Funding &amp; Investment <span class="section-count">17</span></div>
+            <div class="row-2col">
+                <div class="form-group">
+                    <label for="funding">Funding Requirements</label>
+                    <textarea id="funding" placeholder="How much funding do you need? For what purpose?" class="medium"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="fundingSources">Funding Sources</label>
+                    <textarea id="fundingSources" placeholder="Angel investors, VC, grants, loans, crowdfunding…" class="medium"></textarea>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="useOfFunds">Use of Funds</label>
+                <textarea id="useOfFunds" placeholder="How will you allocate the funds? (R&D, marketing, hiring, operations)" class="medium"></textarea>
+            </div>
+
+            <!-- ===== OPERATIONS & TEAM ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="settings"></i> Operations &amp; Team <span class="section-count">18</span></div>
+            <div class="form-group">
+                <label for="operations">Operational Plan</label>
+                <textarea id="operations" placeholder="Day-to-day operations, logistics, suppliers, technology stack…" class="medium"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="team">Management Team</label>
+                <textarea id="team" placeholder="Key team members, roles, experience, and skills…" class="medium"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="hiringPlan">Hiring &amp; Staffing Plan</label>
+                <textarea id="hiringPlan" placeholder="Future hiring needs, key positions, timeline…" class="medium"></textarea>
+            </div>
+
+            <!-- ===== TECHNOLOGY & IP ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="cpu"></i> Technology &amp; IP <span class="section-count">19</span></div>
+            <div class="form-group">
+                <label for="technology">Technology &amp; Digital Infrastructure</label>
+                <textarea id="technology" placeholder="Systems, software, platforms, hardware, tech stack…" class="medium"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="intellectual">Intellectual Property</label>
+                <textarea id="intellectual" placeholder="Patents, trademarks, copyrights, trade secrets, proprietary processes…" class="medium"></textarea>
+            </div>
+
+            <!-- ===== REGULATORY & COMPLIANCE ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="shield-check"></i> Regulatory &amp; Compliance <span class="section-count">20</span></div>
+            <div class="form-group">
+                <label for="regulatory">Regulatory Requirements</label>
+                <textarea id="regulatory" placeholder="Licenses, permits, certifications, industry regulations…" class="medium"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="compliance">Compliance Strategy</label>
+                <textarea id="compliance" placeholder="How will you ensure ongoing compliance?" class="medium"></textarea>
+            </div>
+
+            <!-- ===== RISK MANAGEMENT ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="shield"></i> Risk Management <span class="section-count">21</span></div>
+            <div class="form-group">
+                <label for="risks">Key Risks &amp; Mitigation Strategies</label>
+                <textarea id="risks" placeholder="Financial, operational, market, regulatory risks and mitigation…" class="large"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="contingency">Contingency Plan</label>
+                <textarea id="contingency" placeholder="Backup plans for worst-case scenarios…" class="medium"></textarea>
+            </div>
+
+            <!-- ===== SUSTAINABILITY & ESG ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="leaf"></i> Sustainability &amp; ESG <span class="section-count">22</span></div>
+            <div class="form-group">
+                <label for="sustainability">Environmental, Social &amp; Governance (ESG) Strategy</label>
+                <textarea id="sustainability" placeholder="Sustainability initiatives, social impact, governance practices…" class="medium"></textarea>
+            </div>
+
+            <!-- ===== KPIs ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="gauge"></i> Key Performance Indicators <span class="section-count">23</span></div>
+            <div class="form-group">
+                <label for="kpis">KPIs &amp; Success Metrics</label>
+                <textarea id="kpis" placeholder="Metrics to track success (CAC, LTV, churn, revenue growth, etc.)" class="medium"></textarea>
+            </div>
+
+            <!-- ===== MILESTONES ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="flag"></i> Milestones &amp; Timeline <span class="section-count">24</span></div>
+            <div class="form-group">
+                <label for="milestones">Key Milestones</label>
+                <textarea id="milestones" placeholder="Launch dates, product phases, funding rounds, hiring goals…" class="medium"></textarea>
+            </div>
+
+            <!-- ===== GROWTH STRATEGY ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="trending-up"></i> Growth Strategy <span class="section-count">25</span></div>
+            <div class="form-group">
+                <label for="growthStrategy">Growth &amp; Expansion Strategy</label>
+                <textarea id="growthStrategy" placeholder="New markets, products, partnerships, scaling plans…" class="medium"></textarea>
+            </div>
+
+            <!-- ===== EXIT STRATEGY ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="door-open"></i> Exit Strategy <span class="section-count">26</span></div>
+            <div class="form-group">
+                <label for="exitStrategy">Exit Strategy</label>
+                <textarea id="exitStrategy" placeholder="Acquisition, IPO, succession, merger, or other long-term exit plans…" class="medium"></textarea>
+            </div>
+
+            <!-- ===== ADVISORS ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="users"></i> Board &amp; Advisors <span class="section-count">27</span></div>
+            <div class="form-group">
+                <label for="advisors">Board of Directors &amp; Advisors</label>
+                <textarea id="advisors" placeholder="Key advisors, board members, mentors and their expertise…" class="medium"></textarea>
+            </div>
+
+            <!-- ===== ADDITIONAL NOTES ===== -->
+            <hr class="section-divider" />
+            <div class="section-label"><i data-lucide="sticky-note"></i> Additional Notes <span class="section-count">28</span></div>
+            <div class="form-group">
+                <label for="notes">Any Other Information</label>
+                <textarea id="notes" placeholder="Appendices, supporting documents, references, data sources…" class="medium"></textarea>
+            </div>
+
+            <!-- ===== BUTTONS ===== -->
+            <div class="buttons-row">
+                <button class="btn-primary" id="downloadPdfBtn"><i data-lucide="file-text"></i> Download PDF</button>
+                <button class="btn-secondary" id="resetBtn"><i data-lucide="rotate-ccw"></i> Reset Fields</button>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        &copy; 2026 Jessa Tools &middot; Designed by <span>Jessa Mae &amp; Muwonge Derrick</span>
+    </footer>
+
+    <script>
+        (function() {
+            'use strict';
+
+            function initIcons() {
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            }
+
+            // ─── theme ───
+            window.toggleMode = function() {
+                document.body.classList.toggle('dark');
+                const icon = document.getElementById('theme-icon');
+                const isDark = document.body.classList.contains('dark');
+                icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+                localStorage.setItem('jessa_theme', isDark ? 'dark' : 'light');
+                initIcons();
+            };
+
+            const savedTheme = localStorage.getItem('jessa_theme');
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark');
+                document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+            } else if (savedTheme === 'light') {
+                document.body.classList.remove('dark');
+            } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.body.classList.add('dark');
+                document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+            }
+
+            // ─── DOM refs ───
+            const fields = {
+                planName: document.getElementById('planName'),
+                businessName: document.getElementById('businessName'),
+                date: document.getElementById('planDate'),
+                foundingDate: document.getElementById('foundingDate'),
+                industry: document.getElementById('industry'),
+                legalStructure: document.getElementById('legalStructure'),
+                location: document.getElementById('location'),
+                stage: document.getElementById('stage'),
+                companyDesc: document.getElementById('companyDesc'),
+                execSummary: document.getElementById('execSummary'),
+                problem: document.getElementById('problem'),
+                solution: document.getElementById('solution'),
+                mission: document.getElementById('mission'),
+                vision: document.getElementById('vision'),
+                values: document.getElementById('values'),
+                products: document.getElementById('products'),
+                usp: document.getElementById('usp'),
+                businessModel: document.getElementById('businessModel'),
+                marketSize: document.getElementById('marketSize'),
+                marketGrowth: document.getElementById('marketGrowth'),
+                marketTrends: document.getElementById('marketTrends'),
+                targetMarket: document.getElementById('targetMarket'),
+                customerPersona: document.getElementById('customerPersona'),
+                customerNeeds: document.getElementById('customerNeeds'),
+                channels: document.getElementById('channels'),
+                relationships: document.getElementById('relationships'),
+                competition: document.getElementById('competition'),
+                competitiveAdvantage: document.getElementById('competitiveAdvantage'),
+                barriers: document.getElementById('barriers'),
+                political: document.getElementById('political'),
+                economic: document.getElementById('economic'),
+                social: document.getElementById('social'),
+                technological: document.getElementById('technological'),
+                legal: document.getElementById('legal'),
+                environmental: document.getElementById('environmental'),
+                supplierPower: document.getElementById('supplierPower'),
+                buyerPower: document.getElementById('buyerPower'),
+                threatNew: document.getElementById('threatNew'),
+                threatSubstitutes: document.getElementById('threatSubstitutes'),
+                industryRivalry: document.getElementById('industryRivalry'),
+                strengths: document.getElementById('strengths'),
+                weaknesses: document.getElementById('weaknesses'),
+                opportunities: document.getElementById('opportunities'),
+                threats: document.getElementById('threats'),
+                marketing: document.getElementById('marketing'),
+                salesStrategy: document.getElementById('salesStrategy'),
+                pricingStrategy: document.getElementById('pricingStrategy'),
+                keyActivities: document.getElementById('keyActivities'),
+                keyResources: document.getElementById('keyResources'),
+                keyPartners: document.getElementById('keyPartners'),
+                revenueStreams: document.getElementById('revenueStreams'),
+                financials: document.getElementById('financials'),
+                breakEven: document.getElementById('breakEven'),
+                costStructure: document.getElementById('costStructure'),
+                funding: document.getElementById('funding'),
+                fundingSources: document.getElementById('fundingSources'),
+                useOfFunds: document.getElementById('useOfFunds'),
+                operations: document.getElementById('operations'),
+                team: document.getElementById('team'),
+                hiringPlan: document.getElementById('hiringPlan'),
+                technology: document.getElementById('technology'),
+                intellectual: document.getElementById('intellectual'),
+                regulatory: document.getElementById('regulatory'),
+                compliance: document.getElementById('compliance'),
+                risks: document.getElementById('risks'),
+                contingency: document.getElementById('contingency'),
+                sustainability: document.getElementById('sustainability'),
+                kpis: document.getElementById('kpis'),
+                milestones: document.getElementById('milestones'),
+                growthStrategy: document.getElementById('growthStrategy'),
+                exitStrategy: document.getElementById('exitStrategy'),
+                advisors: document.getElementById('advisors'),
+                notes: document.getElementById('notes')
+            };
+
+            const downloadBtn = document.getElementById('downloadPdfBtn');
+            const resetBtn = document.getElementById('resetBtn');
+
+            // ─── set default dates ───
+            function setDefaultDates() {
+                const now = new Date();
+                const year = now.getFullYear();
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const day = String(now.getDate()).padStart(2, '0');
+                const dateStr = `${year}-${month}-${day}`;
+                if (fields.date) fields.date.value = dateStr;
+                if (fields.foundingDate) fields.foundingDate.value = dateStr;
+            }
+            setDefaultDates();
+
+            // ─── load from localStorage ───
+            function loadState() {
+                try {
+                    const raw = localStorage.getItem('jessa_business_plan_v4');
+                    if (raw) {
+                        const data = JSON.parse(raw);
+                        Object.keys(fields).forEach(key => {
+                            if (data[key] !== undefined && fields[key]) {
+                                fields[key].value = data[key];
+                            }
+                        });
+                    }
+                } catch (_) { /* ignore */ }
+            }
+
+            function saveState() {
+                try {
+                    const data = {};
+                    Object.keys(fields).forEach(key => {
+                        data[key] = fields[key].value;
+                    });
+                    localStorage.setItem('jessa_business_plan_v4', JSON.stringify(data));
+                } catch (_) { /* ignore */ }
+            }
+
+            // auto-save on any input change
+            Object.values(fields).forEach(el => {
+                if (el) el.addEventListener('input', saveState);
+            });
+
+            // ─── reset ───
+            function resetFields() {
+                if (!confirm('Reset all fields to empty?')) return;
+                Object.values(fields).forEach(el => {
+                    if (el) el.value = '';
+                });
+                fields.planName.value = 'Business Plan';
+                setDefaultDates();
+                saveState();
+            }
+
+            // ─── PDF export ───
+            function downloadPDF() {
+                const planName = fields.planName.value.trim() || 'Business Plan';
+                const businessName = fields.businessName.value.trim() || '(not specified)';
+                const dateVal = fields.date.value || new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+                const industry = fields.industry.value.trim() || '(not specified)';
+                const legalStructure = fields.legalStructure.value || '(not specified)';
+                const location = fields.location.value.trim() || '(not specified)';
+                const stage = fields.stage.value || '(not specified)';
+
+                if (typeof window.jspdf === 'undefined') {
+                    alert('PDF library failed to load. Please check your internet connection.');
+                    return;
+                }
+
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+                const pageWidth = doc.internal.pageSize.getWidth();
+                const margin = 18;
+                let y = 18;
+
+                // Title
+                doc.setFontSize(26);
+                doc.setTextColor(34, 197, 94);
+                doc.text(planName, margin, y);
+                y += 12;
+
+                // Subtitle: Business Name, Industry, Legal, Location, Stage, Date
+                doc.setFontSize(10);
+                doc.setTextColor(80);
+                doc.text(`Business: ${businessName}`, margin, y);
+                doc.text(`Industry: ${industry}`, margin + 65, y);
+                doc.text(`Legal: ${legalStructure}`, margin + 120, y);
+                y += 6;
+                doc.text(`Location: ${location}`, margin, y);
+                doc.text(`Stage: ${stage}`, margin + 65, y);
+                const dateX = pageWidth - margin - doc.getTextWidth(`Date: ${dateVal}`);
+                doc.text(`Date: ${dateVal}`, dateX, y);
+                y += 10;
+
+                // divider
+                doc.setDrawColor(34, 197, 94);
+                doc.setLineWidth(0.5);
+                doc.line(margin, y, pageWidth - margin, y);
+                y += 10;
+
+                function addSection(title, content) {
+                    const cleanContent = (content || '').trim();
+                    if (!cleanContent) return; // skip empty sections
+
+                    if (y > doc.internal.pageSize.getHeight() - 25) {
+                        doc.addPage();
+                        y = 18;
+                    }
+                    doc.setFontSize(13);
+                    doc.setTextColor(0);
+                    doc.setFont('helvetica', 'bold');
+                    doc.text(title, margin, y);
+                    y += 5;
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(10);
+                    doc.setTextColor(30);
+                    const lines = doc.splitTextToSize(cleanContent, pageWidth - margin * 2);
+                    doc.text(lines, margin, y);
+                    y += lines.length * 4.6 + 6;
+                }
+
+                // All sections in order
+                const sections = [
+                    { title: 'Company Description', content: fields.companyDesc.value },
+                    { title: 'Executive Summary', content: fields.execSummary.value },
+                    { title: 'Problem Statement', content: fields.problem.value },
+                    { title: 'Solution', content: fields.solution.value },
+                    { title: 'Mission Statement', content: fields.mission.value },
+                    { title: 'Vision Statement', content: fields.vision.value },
+                    { title: 'Core Values', content: fields.values.value },
+                    { title: 'Products & Services', content: fields.products.value },
+                    { title: 'Unique Value Proposition', content: fields.usp.value },
+                    { title: 'Business Model', content: fields.businessModel.value },
+                    { title: 'Total Addressable Market (TAM)', content: fields.marketSize.value },
+                    { title: 'Market Growth Rate', content: fields.marketGrowth.value },
+                    { title: 'Market Trends & Dynamics', content: fields.marketTrends.value },
+                    { title: 'Target Market', content: fields.targetMarket.value },
+                    { title: 'Customer Persona', content: fields.customerPersona.value },
+                    { title: 'Customer Needs & Pain Points', content: fields.customerNeeds.value },
+                    { title: 'Channels (Distribution)', content: fields.channels.value },
+                    { title: 'Customer Relationships', content: fields.relationships.value },
+                    { title: 'Competitive Analysis', content: fields.competition.value },
+                    { title: 'Competitive Advantage', content: fields.competitiveAdvantage.value },
+                    { title: 'Barriers to Entry', content: fields.barriers.value },
+                    { title: 'PESTLE — Political', content: fields.political.value },
+                    { title: 'PESTLE — Economic', content: fields.economic.value },
+                    { title: 'PESTLE — Social', content: fields.social.value },
+                    { title: 'PESTLE — Technological', content: fields.technological.value },
+                    { title: 'PESTLE — Legal', content: fields.legal.value },
+                    { title: 'PESTLE — Environmental', content: fields.environmental.value },
+                    { title: "Porter's Five Forces — Supplier Power", content: fields.supplierPower.value },
+                    { title: "Porter's Five Forces — Buyer Power", content: fields.buyerPower.value },
+                    { title: "Porter's Five Forces — Threat of New Entrants", content: fields.threatNew.value },
+                    { title: "Porter's Five Forces — Threat of Substitutes", content: fields.threatSubstitutes.value },
+                    { title: "Porter's Five Forces — Industry Rivalry", content: fields.industryRivalry.value },
+                    { title: 'Strengths (Internal)', content: fields.strengths.value },
+                    { title: 'Weaknesses (Internal)', content: fields.weaknesses.value },
+                    { title: 'Opportunities (External)', content: fields.opportunities.value },
+                    { title: 'Threats (External)', content: fields.threats.value },
+                    { title: 'Marketing Strategy', content: fields.marketing.value },
+                    { title: 'Sales Strategy', content: fields.salesStrategy.value },
+                    { title: 'Pricing Strategy', content: fields.pricingStrategy.value },
+                    { title: 'Key Activities', content: fields.keyActivities.value },
+                    { title: 'Key Resources', content: fields.keyResources.value },
+                    { title: 'Key Partnerships', content: fields.keyPartners.value },
+                    { title: 'Revenue Streams', content: fields.revenueStreams.value },
+                    { title: 'Financial Projections', content: fields.financials.value },
+                    { title: 'Break-Even Analysis', content: fields.breakEven.value },
+                    { title: 'Cost Structure', content: fields.costStructure.value },
+                    { title: 'Funding Requirements', content: fields.funding.value },
+                    { title: 'Funding Sources', content: fields.fundingSources.value },
+                    { title: 'Use of Funds', content: fields.useOfFunds.value },
+                    { title: 'Operational Plan', content: fields.operations.value },
+                    { title: 'Management Team', content: fields.team.value },
+                    { title: 'Hiring & Staffing Plan', content: fields.hiringPlan.value },
+                    { title: 'Technology & Digital Infrastructure', content: fields.technology.value },
+                    { title: 'Intellectual Property', content: fields.intellectual.value },
+                    { title: 'Regulatory Requirements', content: fields.regulatory.value },
+                    { title: 'Compliance Strategy', content: fields.compliance.value },
+                    { title: 'Risk Management', content: fields.risks.value },
+                    { title: 'Contingency Plan', content: fields.contingency.value },
+                    { title: 'Sustainability & ESG Strategy', content: fields.sustainability.value },
+                    { title: 'Key Performance Indicators (KPIs)', content: fields.kpis.value },
+                    { title: 'Milestones & Timeline', content: fields.milestones.value },
+                    { title: 'Growth Strategy', content: fields.growthStrategy.value },
+                    { title: 'Exit Strategy', content: fields.exitStrategy.value },
+                    { title: 'Board of Directors & Advisors', content: fields.advisors.value },
+                    { title: 'Additional Notes', content: fields.notes.value }
+                ];
+
+                sections.forEach(s => addSection(s.title, s.content));
+
+                // Footer
+                const footerText = 'Generated by Jessa Tools · Business Plan Template';
+                doc.setFontSize(8);
+                doc.setTextColor(150);
+                const fw = doc.getTextWidth(footerText);
+                doc.text(footerText, (pageWidth - fw) / 2, doc.internal.pageSize.getHeight() - 10);
+
+                const fileName = planName.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'business_plan';
+                doc.save(`${fileName}.pdf`);
+            }
+
+            // ─── event binding ───
+            downloadBtn.addEventListener('click', downloadPDF);
+            resetBtn.addEventListener('click', resetFields);
+
+            // ─── init ───
+            loadState();
+            initIcons();
+
+            document.addEventListener('lucide-loaded', initIcons);
+            if (document.readyState === 'complete') {
+                initIcons();
+            } else {
+                window.addEventListener('load', initIcons);
+            }
+
+        })();
+    </script>
+</body>
+</html>

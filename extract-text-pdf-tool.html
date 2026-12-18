@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Extract Text from PDF · Jessa Tools</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  transition: background 0.3s ease, color 0.2s ease;
+  line-height: 1.5;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+:root {
+  --primary: #22c55e;
+  --primary-soft: #4ade80;
+  --primary-glow: rgba(34, 197, 94, 0.15);
+  --primary-dark: #16a34a;
+  --bg: #ffffff;
+  --text: #0a0c12;
+  --text-muted: #4b5563;
+  --card: #ffffff;
+  --card-border: rgba(0,0,0,0.05);
+  --card-shadow: 0 20px 35px -12px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.02);
+  --icon-bg: #f0fdf4;
+  --input-border: #e2e8f0;
+  --input-focus: #22c55e;
+  --navbar-bg: rgba(255,255,255,0.85);
+  --text-bg: #f8fafc;
+}
+
+body.dark {
+  --bg: #0f172a;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --card: #1e293b;
+  --card-border: #334155;
+  --card-shadow: 0 20px 35px -12px rgba(0,0,0,0.4);
+  --icon-bg: #14532d;
+  --input-border: #334155;
+  --input-focus: #4ade80;
+  --navbar-bg: rgba(15,23,42,0.9);
+  --text-bg: #1e293b;
+}
+
+.navbar {
+  position: sticky;
+  top: 0;
+  backdrop-filter: blur(16px);
+  background: var(--navbar-bg);
+  border-bottom: 1px solid var(--card-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 8%;
+  z-index: 100;
+}
+
+.logo {
+  font-size: 1.7rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--primary);
+}
+
+.toggle {
+  background: var(--card);
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 40px;
+  cursor: pointer;
+  border: 1px solid var(--card-border);
+  transition: 0.25s;
+}
+.toggle:hover {
+  background: var(--icon-bg);
+  border-color: var(--primary);
+  transform: scale(0.96);
+}
+
+.container {
+  max-width: 750px;
+  margin: 40px auto;
+  padding: 0 20px;
+  width: 100%;
+}
+
+.tool-header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+.tool-header h1 {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--primary);
+  margin-bottom: 8px;
+}
+.tool-header p {
+  color: var(--text-muted);
+  font-size: 1rem;
+}
+
+.main-card {
+  background: var(--card);
+  border-radius: 32px;
+  border: 2px solid var(--primary);
+  padding: 32px 28px;
+  box-shadow: var(--card-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Upload */
+.dropzone {
+  border: 2px dashed var(--input-border);
+  border-radius: 20px;
+  padding: 32px 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  background: var(--bg);
+}
+.dropzone:hover {
+  border-color: var(--primary);
+  background: var(--icon-bg);
+  transform: scale(0.98);
+}
+.dropzone i {
+  color: var(--primary);
+  width: 48px;
+  height: 48px;
+  margin-bottom: 12px;
+}
+.file-loaded {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  background: var(--icon-bg);
+  border-radius: 16px;
+  border: 1px solid var(--primary);
+}
+.file-loaded span {
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.btn-canvas {
+  padding: 8px 18px;
+  border-radius: 30px;
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  color: var(--text);
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s;
+  font-size: 0.85rem;
+}
+.btn-canvas:hover {
+  border-color: var(--primary);
+  background: var(--icon-bg);
+}
+
+/* Text area */
+.text-output-container {
+  display: none;
+  flex-direction: column;
+  gap: 16px;
+}
+.text-area {
+  width: 100%;
+  background: var(--text-bg);
+  border: 2px solid var(--input-border);
+  border-radius: 16px;
+  padding: 18px;
+  font-family: 'Inter', monospace;
+  font-size: 0.95rem;
+  color: var(--text);
+  resize: vertical;
+  min-height: 300px;
+  max-height: 500px;
+  overflow-y: auto;
+  outline: none;
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.action-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: white;
+  padding: 12px 22px;
+  border-radius: 60px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  transition: 0.2s;
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px var(--primary-glow);
+}
+.btn-outline {
+  background: var(--card);
+  border: 2px solid var(--primary);
+  color: var(--primary);
+  padding: 12px 22px;
+  border-radius: 60px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  transition: 0.2s;
+}
+.btn-outline:hover {
+  background: var(--icon-bg);
+}
+
+.processing-text {
+  text-align: center;
+  color: var(--primary);
+  font-weight: 600;
+  display: none;
+}
+
+.footer {
+  text-align: center;
+  margin-top: auto;
+  padding: 24px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  border-top: 1px var(--card-border) solid;
+}
+.footer span {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--primary-dark);
+  color: white;
+  padding: 12px 24px;
+  border-radius: 40px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  z-index: 999;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+.toast.show {
+  opacity: 1;
+}
+
+@media (max-width: 500px) {
+  .navbar { padding: 12px 5%; }
+  .logo { font-size: 1.4rem; gap: 6px; }
+  .container { margin: 24px auto; }
+  .tool-header h1 { font-size: 1.8rem; }
+  .main-card { padding: 24px 18px; border-radius: 28px; }
+}
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="logo"><i data-lucide="layout-template"></i> Jessa Tools</div>
+  <div class="toggle" onclick="toggleMode()"><i data-lucide="moon" id="theme-icon"></i></div>
+</nav>
+
+<main class="container">
+  <div class="tool-header">
+    <h1>Extract Text from PDF</h1>
+    <p>Pull all readable text from a PDF and copy or download it</p >
+  </div>
+
+  <div class="main-card">
+    <!-- Upload -->
+    <div id="uploadArea">
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('pdfInput').click()">
+        <i data-lucide="file-plus"></i>
+        <p><strong>Click to upload PDF</strong></p >
+        <p style="font-size:0.85rem">or drag & drop here</p >
+        <input type="file" id="pdfInput" hidden accept="application/pdf">
+      </div>
+      <div id="fileInfo" style="display:none;" class="file-loaded">
+        <i data-lucide="file-text" style="color: var(--primary);"></i>
+        <span id="fileName"></span>
+        <button class="btn-canvas" onclick="resetPDF()" style="margin-left:auto;">Change</button>
+      </div>
+    </div>
+
+    <!-- Text output (hidden initially) -->
+    <div id="textOutput" class="text-output-container">
+      <div class="text-area" id="textContent" readonly></div>
+      <div class="action-row">
+        <button class="btn-primary" id="copyBtn"><i data-lucide="copy"></i> Copy All</button>
+        <button class="btn-outline" id="downloadBtn"><i data-lucide="download"></i> Download .txt</button>
+      </div>
+    </div>
+
+    <div class="processing-text" id="processingMsg">Extracting text…</div>
+  </div>
+</main>
+
+<div class="toast" id="toast">📋 Text copied!</div>
+
+<footer class="footer">
+  © 2026 Jessa Tools · Designed by <span>Jessa Mae & Muwonge Derrick</span>
+</footer>
+
+<script>
+(function() {
+  // PDF.js worker
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  // Dark mode
+  function initIcons() { if (typeof lucide !== 'undefined') lucide.createIcons(); }
+  window.toggleMode = function() {
+    document.body.classList.toggle('dark');
+    const icon = document.getElementById('theme-icon');
+    const isDark = document.body.classList.contains('dark');
+    icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+    localStorage.setItem('jessa_theme', isDark ? 'dark' : 'light');
+    initIcons();
+  };
+  const savedTheme = localStorage.getItem('jessa_theme');
+  if (savedTheme === 'dark') {
+    document.body.classList.add('dark');
+    document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+  } else if (savedTheme === 'light') {
+    document.body.classList.remove('dark');
+  } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    document.body.classList.add('dark');
+    document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+  }
+
+  let extractedText = '';
+  const pdfInput = document.getElementById('pdfInput');
+  const dropzone = document.getElementById('dropzone');
+  const fileInfo = document.getElementById('fileInfo');
+  const fileNameSpan = document.getElementById('fileName');
+  const textOutput = document.getElementById('textOutput');
+  const textContent = document.getElementById('textContent');
+  const processingMsg = document.getElementById('processingMsg');
+  const copyBtn = document.getElementById('copyBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const toast = document.getElementById('toast');
+
+  pdfInput.addEventListener('change', handleFileSelect);
+  dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.style.borderColor = 'var(--primary)'; });
+  dropzone.addEventListener('dragleave', () => { dropzone.style.borderColor = 'var(--input-border)'; });
+  dropzone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropzone.style.borderColor = 'var(--input-border)';
+    const files = e.dataTransfer.files;
+    if (files.length && files[0].type === 'application/pdf') {
+      pdfInput.files = files;
+      handleFileSelect({ target: pdfInput });
+    } else {
+      alert('Please drop a PDF file.');
+    }
+  });
+
+  async function handleFileSelect(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    resetUI();
+    const reader = new FileReader();
+    reader.onload = async function() {
+      try {
+        processingMsg.style.display = 'block';
+        const typedArray = new Uint8Array(reader.result);
+        const pdf = await pdfjsLib.getDocument({ data: typedArray }).promise;
+        const numPages = pdf.numPages;
+        let fullText = '';
+        for (let i = 1; i <= numPages; i++) {
+          const page = await pdf.getPage(i);
+          const textContentObj = await page.getTextContent();
+          const pageText = textContentObj.items.map(item => item.str).join(' ');
+          fullText += pageText + '\n\n';
+        }
+        extractedText = fullText.trim();
+        if (!extractedText) {
+          alert('No text found in this PDF (it may be a scanned image or have no selectable text).');
+          processingMsg.style.display = 'none';
+          return;
+        }
+        // Display
+        textContent.textContent = extractedText;
+        textOutput.style.display = 'flex';
+        fileInfo.style.display = 'flex';
+        dropzone.style.display = 'none';
+        fileNameSpan.textContent = file.name;
+        processingMsg.style.display = 'none';
+        initIcons();
+      } catch (err) {
+        alert('Error extracting text: ' + err.message);
+        processingMsg.style.display = 'none';
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function resetUI() {
+    fileInfo.style.display = 'none';
+    dropzone.style.display = 'block';
+    textOutput.style.display = 'none';
+    processingMsg.style.display = 'none';
+    extractedText = '';
+    textContent.textContent = '';
+    pdfInput.value = '';
+    initIcons();
+  }
+
+  window.resetPDF = function() {
+    resetUI();
+  };
+
+  copyBtn.addEventListener('click', () => {
+    navigator.clipboard.writeText(extractedText).then(() => {
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    });
+  });
+
+  downloadBtn.addEventListener('click', () => {
+    const blob = new Blob([extractedText], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const baseName = fileNameSpan.textContent.replace(/\.pdf$/i, '') || 'extracted';
+    a.href = url;
+    a.download = `${baseName}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  initIcons();
+})();
+</script>
+</body>
+</html>

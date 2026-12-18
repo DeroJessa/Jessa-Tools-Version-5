@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Pixel Art Maker · Jessa Tools</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --primary: #22c55e;
+    --primary-soft: #4ade80;
+    --primary-glow: rgba(34, 197, 94, 0.15);
+    --primary-dark: #16a34a;
+    --bg: #ffffff;
+    --text: #0a0c12;
+    --text-muted: #4b5563;
+    --card: #ffffff;
+    --card-border: rgba(0,0,0,0.05);
+    --card-shadow: 0 20px 35px -12px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.02);
+    --icon-bg: #f0fdf4;
+    --input-border: #e2e8f0;
+    --input-focus: #22c55e;
+    --navbar-bg: rgba(255,255,255,0.85);
+  }
+
+  body.dark {
+    --bg: #0f172a;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --card: #1e293b;
+    --card-border: #334155;
+    --card-shadow: 0 20px 35px -12px rgba(0,0,0,0.4);
+    --icon-bg: #14532d;
+    --input-border: #334155;
+    --input-focus: #4ade80;
+    --navbar-bg: rgba(15,23,42,0.9);
+  }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    transition: background 0.3s ease, color 0.2s ease;
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ===== NAVBAR ===== */
+  .navbar {
+    position: sticky;
+    top: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 6%;
+    backdrop-filter: blur(16px);
+    background: var(--navbar-bg);
+    border-bottom: 1px solid var(--card-border);
+    z-index: 100;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: var(--primary);
+  }
+  .toggle {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 40px;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    cursor: pointer;
+    transition: 0.25s;
+  }
+  .toggle:hover {
+    background: var(--icon-bg);
+    border-color: var(--primary);
+    transform: scale(0.96);
+  }
+
+  /* ===== LAYOUT ===== */
+  .container {
+    width: 100%;
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 32px 20px 0;
+    flex: 1;
+  }
+
+  .card {
+    background: var(--card);
+    border: 2px solid var(--primary);
+    border-radius: 32px;
+    box-shadow: var(--card-shadow);
+    padding: 28px;
+  }
+
+  h1 {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--primary);
+    text-align: center;
+    margin-bottom: 6px;
+  }
+  .sub {
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 22px;
+  }
+
+  /* ===== EDITOR AREA (fullscreen target) ===== */
+  #editorArea {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  /* Fullscreen styles */
+  #editorArea:fullscreen {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: var(--bg);
+    padding: 20px;
+    width: 100vw;
+    height: 100vh;
+    overflow-y: auto;
+    gap: 12px;
+  }
+  #editorArea:fullscreen .canvas-wrap {
+    width: min(80vmin, 80vw, 80vh);
+    height: min(80vmin, 80vw, 80vh);
+    max-width: 80vmin;
+    max-height: 80vmin;
+    margin-bottom: 8px;
+  }
+  #editorArea:fullscreen .row,
+  #editorArea:fullscreen .field {
+    width: 100%;
+    max-width: 520px;
+  }
+  #editorArea:fullscreen .tool {
+    padding: 12px 6px;
+    font-size: 0.75rem;
+  }
+  #editorArea:fullscreen .exit-fullscreen {
+    display: inline-flex;
+  }
+
+  /* Exit button – only visible in fullscreen */
+  .exit-fullscreen {
+    display: none;
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 10000;
+    width: auto;
+    padding: 10px 20px;
+    border-radius: 60px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    transition: 0.2s;
+  }
+  .exit-fullscreen:hover {
+    background: var(--primary-dark);
+    transform: scale(1.04);
+  }
+
+  /* ===== CANVAS ===== */
+  .canvas-wrap {
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto 20px;
+    aspect-ratio: 1 / 1;
+    border: 1px solid var(--input-border);
+    border-radius: 20px;
+    overflow: hidden;
+    background: #ffffff;
+    box-shadow: var(--card-shadow);
+  }
+  #art {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: crosshair;
+    image-rendering: pixelated;
+  }
+
+  /* ===== CONTROLS ===== */
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row + .row { margin-top: 10px; }
+
+  .tool {
+    flex: 1 1 68px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 4px;
+    border-radius: 16px;
+    border: 1px solid var(--input-border);
+    background: var(--bg);
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 0.68rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .tool i { width: 18px; height: 18px; }
+  .tool:hover { border-color: var(--primary); color: var(--primary); }
+  .tool.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    box-shadow: 0 6px 16px var(--primary-glow);
+  }
+
+  .field { margin-top: 16px; }
+  label {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+    margin-bottom: 7px;
+  }
+
+  .color-row { display: flex; align-items: center; gap: 12px; }
+  input[type="color"] {
+    width: 48px;
+    height: 48px;
+    flex: none;
+    padding: 4px;
+    border: 1px solid var(--input-border);
+    border-radius: 14px;
+    background: var(--bg);
+    cursor: pointer;
+  }
+  .palette {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(22px, 1fr));
+    gap: 6px;
+  }
+  .swatch {
+    aspect-ratio: 1 / 1;
+    padding: 0;
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .swatch:hover { transform: scale(1.14); }
+
+  select, input[type="text"] {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--input-border);
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.9rem;
+    outline: none;
+    transition: 0.2s;
+  }
+  select:focus, input[type="text"]:focus {
+    border-color: var(--input-focus);
+    box-shadow: 0 0 0 3px var(--primary-glow);
+  }
+
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 60px;
+    font: inherit;
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    transition: 0.2s;
+  }
+  .btn i { width: 18px; height: 18px; }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: #fff;
+    box-shadow: 0 8px 20px var(--primary-glow);
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px var(--primary-glow);
+  }
+  .btn-ghost {
+    background: var(--card);
+    border: 1px solid var(--input-border);
+    color: var(--text);
+  }
+  .btn-ghost:hover { border-color: var(--primary); color: var(--primary); }
+  .btn-ghost.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+  .status {
+    margin-top: 14px;
+    text-align: center;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--primary);
+    min-height: 1.2em;
+  }
+
+  /* ===== FOOTER ===== */
+  .footer {
+    text-align: center;
+    padding: 28px 20px;
+    margin-top: auto;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+  .footer span { color: var(--primary); font-weight: 600; }
+
+  @media (max-width: 600px) {
+    .container { padding: 22px 14px 0; }
+    .card { padding: 20px; }
+    h1 { font-size: 1.35rem; }
+    .navbar { padding: 14px 5%; }
+    .logo { font-size: 1.2rem; }
+    .grid2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="logo"><i data-lucide="layout-template"></i> Jessa Tools</div>
+  <div class="toggle" onclick="toggleMode()"><i data-lucide="moon" id="theme-icon"></i></div>
+</nav>
+
+<main class="container">
+  <div class="card">
+    <h1>Pixel Art Maker</h1>
+    <p class="sub">Draw pixel art, then save it as PNG, JPG or PDF.</p>
+
+    <!-- ===== EDITOR AREA (fullscreen target) ===== -->
+    <div id="editorArea">
+      <button id="exitFullscreenBtn" class="exit-fullscreen"><i data-lucide="minimize-2"></i>Exit Fullscreen</button>
+
+      <div class="canvas-wrap">
+        <canvas id="art"></canvas>
+      </div>
+
+      <div class="row" id="tools">
+        <button class="tool active" data-tool="pen"><i data-lucide="pencil"></i>Pen</button>
+        <button class="tool" data-tool="eraser"><i data-lucide="eraser"></i>Eraser</button>
+        <button class="tool" data-tool="fill"><i data-lucide="paint-bucket"></i>Fill</button>
+        <button class="tool" data-tool="picker"><i data-lucide="pipette"></i>Picker</button>
+      </div>
+
+      <div class="field">
+        <label>Color</label>
+        <div class="color-row">
+          <input type="color" id="color" value="#22c55e">
+          <div class="palette" id="palette"></div>
+        </div>
+      </div>
+
+      <div class="field row">
+        <button class="btn btn-ghost" id="undo" style="flex:1"><i data-lucide="undo-2"></i>Undo</button>
+        <button class="btn btn-ghost active" id="gridToggle" style="flex:1"><i data-lucide="grid-3x3"></i>Grid</button>
+        <button class="btn btn-ghost" id="clear" style="flex:1"><i data-lucide="trash-2"></i>Clear</button>
+      </div>
+
+      <div class="field">
+        <button class="btn btn-ghost" id="fullscreenBtn"><i data-lucide="maximize-2"></i>Fullscreen</button>
+      </div>
+    </div>
+    <!-- ===== END EDITOR AREA ===== -->
+
+    <div class="field grid2">
+      <div>
+        <label>Canvas Size</label>
+        <select id="size">
+          <option value="16">16 × 16</option>
+          <option value="32" selected>32 × 32</option>
+          <option value="48">48 × 48</option>
+          <option value="64">64 × 64</option>
+        </select>
+      </div>
+      <div>
+        <label>Save Format</label>
+        <select id="format">
+          <option value="png">PNG</option>
+          <option value="jpg">JPG</option>
+          <option value="pdf">PDF</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>File Name</label>
+      <input type="text" id="filename" value="my-pixel-art" placeholder="my-pixel-art">
+    </div>
+
+    <div class="field">
+      <button class="btn btn-primary" id="save"><i data-lucide="download"></i>Save Image</button>
+    </div>
+
+    <p class="status" id="status"></p>
+  </div>
+</main>
+
+<footer class="footer">
+  © 2026 Jessa Tools · Designed by <span>Jessa Mae &amp; Muwonge Derrick</span>
+</footer>
+
+<script>
+/* ===== THEME ===== */
+function initIcons() { if (typeof lucide !== 'undefined') lucide.createIcons(); }
+
+window.toggleMode = function() {
+  document.body.classList.toggle('dark');
+  const icon = document.getElementById('theme-icon');
+  const isDark = document.body.classList.contains('dark');
+  icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+  localStorage.setItem('jessa_theme', isDark ? 'dark' : 'light');
+  initIcons();
+};
+
+const savedTheme = localStorage.getItem('jessa_theme');
+if (savedTheme === 'dark') {
+  document.body.classList.add('dark');
+  document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+} else if (savedTheme === 'light') {
+  document.body.classList.remove('dark');
+} else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+  document.body.classList.add('dark');
+  document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+}
+
+initIcons();
+
+/* ===== PIXEL ART ENGINE ===== */
+const canvas = document.getElementById('art');
+const ctx = canvas.getContext('2d');
+const CELL = 16;
+
+let size = 32;
+let pixels = [];
+let color = '#22c55e';
+let tool = 'pen';
+let showGrid = true;
+let drawing = false;
+let lastCell = null;
+const undoStack = [];
+
+const statusEl = document.getElementById('status');
+
+/* --- Setup --- */
+function initGrid(n) {
+  size = n;
+  pixels = new Array(n * n).fill(null);
+  canvas.width = n * CELL;
+  canvas.height = n * CELL;
+  undoStack.length = 0;
+  render();
+}
+
+function render() {
+  const total = canvas.width;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, total, total);
+
+  for (let i = 0; i < pixels.length; i++) {
+    const c = pixels[i];
+    if (!c) continue;
+    ctx.fillStyle = c;
+    ctx.fillRect((i % size) * CELL, Math.floor(i / size) * CELL, CELL, CELL);
+  }
+
+  if (showGrid && size <= 64) {
+    ctx.strokeStyle = size > 40 ? 'rgba(0,0,0,0.06)' : 'rgba(0,0,0,0.10)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i < size; i++) {
+      const p = i * CELL + 0.5;
+      ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, total); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(total, p); ctx.stroke();
+    }
+  }
+}
+
+/* --- Undo --- */
+function pushUndo() {
+  undoStack.push(pixels.slice());
+  if (undoStack.length > 40) undoStack.shift();
+}
+
+/* --- Painting --- */
+function paint(x, y) {
+  const i = y * size + x;
+  if (tool === 'eraser') pixels[i] = null;
+  else pixels[i] = color;
+}
+
+function lineTo(from, to) {
+  let x0 = from.x, y0 = from.y;
+  const x1 = to.x, y1 = to.y;
+  const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0);
+  const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  let err = dx - dy;
+
+  while (true) {
+    paint(x0, y0);
+    if (x0 === x1 && y0 === y1) break;
+    const e2 = 2 * err;
+    if (e2 > -dy) { err -= dy; x0 += sx; }
+    if (e2 < dx)  { err += dx; y0 += sy; }
+  }
+}
+
+function floodFill(x, y, target, replacement) {
+  if (target === replacement) return;
+  const stack = [[x, y]];
+  while (stack.length) {
+    const [cx, cy] = stack.pop();
+    if (cx < 0 || cy < 0 || cx >= size || cy >= size) continue;
+    const i = cy * size + cx;
+    if (pixels[i] !== target) continue;
+    pixels[i] = replacement;
+    stack.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
+  }
+}
+
+/* --- Pointer handling --- */
+function cellFromEvent(e) {
+  const r = canvas.getBoundingClientRect();
+  const x = Math.floor(((e.clientX - r.left) / r.width) * size);
+  const y = Math.floor(((e.clientY - r.top) / r.height) * size);
+  if (x < 0 || y < 0 || x >= size || y >= size) return null;
+  return { x, y };
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  const c = cellFromEvent(e);
+  if (!c) return;
+
+  if (tool === 'picker') {
+    const picked = pixels[c.y * size + c.x];
+    if (picked) {
+      color = picked;
+      document.getElementById('color').value = picked;
+      statusEl.textContent = 'Picked ' + picked;
+    }
+    return;
+  }
+
+  if (tool === 'fill') {
+    pushUndo();
+    floodFill(c.x, c.y, pixels[c.y * size + c.x], color);
+    render();
+    return;
+  }
+
+  pushUndo();
+  drawing = true;
+  lastCell = c;
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  paint(c.x, c.y);
+  render();
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!drawing) return;
+  const c = cellFromEvent(e);
+  if (!c) return;
+  lineTo(lastCell, c);
+  lastCell = c;
+  render();
+});
+
+function endStroke() { drawing = false; lastCell = null; }
+canvas.addEventListener('pointerup', endStroke);
+canvas.addEventListener('pointercancel', endStroke);
+
+/* --- Tool buttons --- */
+document.querySelectorAll('.tool').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tool').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    tool = btn.dataset.tool;
+  });
+});
+
+/* --- Color + palette --- */
+const colorInput = document.getElementById('color');
+colorInput.addEventListener('input', (e) => { color = e.target.value; });
+
+const PALETTE = ['#000000', '#ffffff', '#ef4444', '#f97316', '#facc15', '#22c55e',
+                 '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899', '#a16207', '#64748b'];
+const paletteEl = document.getElementById('palette');
+PALETTE.forEach((hex) => {
+  const b = document.createElement('button');
+  b.className = 'swatch';
+  b.style.background = hex;
+  b.title = hex;
+  b.addEventListener('click', () => {
+    color = hex;
+    colorInput.value = hex;
+  });
+  paletteEl.appendChild(b);
+});
+
+/* --- Size --- */
+document.getElementById('size').addEventListener('change', (e) => {
+  initGrid(parseInt(e.target.value, 10));
+  statusEl.textContent = '';
+});
+
+/* --- Grid toggle --- */
+const gridBtn = document.getElementById('gridToggle');
+gridBtn.addEventListener('click', () => {
+  showGrid = !showGrid;
+  gridBtn.classList.toggle('active', showGrid);
+  render();
+});
+
+/* --- Undo --- */
+document.getElementById('undo').addEventListener('click', () => {
+  if (!undoStack.length) { statusEl.textContent = 'Nothing to undo'; return; }
+  pixels = undoStack.pop();
+  render();
+  statusEl.textContent = '';
+});
+
+/* --- Clear --- */
+document.getElementById('clear').addEventListener('click', () => {
+  pushUndo();
+  pixels.fill(null);
+  render();
+  statusEl.textContent = '';
+});
+
+/* ===== FULLSCREEN ===== */
+const editorArea = document.getElementById('editorArea');
+const fullscreenBtn = document.getElementById('fullscreenBtn');
+const exitFullscreenBtn = document.getElementById('exitFullscreenBtn');
+
+fullscreenBtn.addEventListener('click', () => {
+  if (editorArea.requestFullscreen) {
+    editorArea.requestFullscreen();
+  } else if (editorArea.webkitRequestFullscreen) {
+    editorArea.webkitRequestFullscreen();
+  } else if (editorArea.msRequestFullscreen) {
+    editorArea.msRequestFullscreen();
+  }
+});
+
+exitFullscreenBtn.addEventListener('click', () => {
+  if (document.exitFullscreen) {
+    document.exitFullscreen();
+  } else if (document.webkitExitFullscreen) {
+    document.webkitExitFullscreen();
+  } else if (document.msExitFullscreen) {
+    document.msExitFullscreen();
+  }
+});
+
+/* Re-render icons after fullscreen change (optional, for lucide) */
+document.addEventListener('fullscreenchange', () => {
+  initIcons();
+});
+
+/* ===== EXPORT ===== */
+function buildExportCanvas(scale) {
+  const c = document.createElement('canvas');
+  c.width = size * scale;
+  c.height = size * scale;
+  const x = c.getContext('2d');
+  x.fillStyle = '#ffffff';
+  x.fillRect(0, 0, c.width, c.height);
+  for (let i = 0; i < pixels.length; i++) {
+    if (!pixels[i]) continue;
+    x.fillStyle = pixels[i];
+    x.fillRect((i % size) * scale, Math.floor(i / size) * scale, scale, scale);
+  }
+  return c;
+}
+
+function downloadURL(url, filename) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+document.getElementById('save').addEventListener('click', () => {
+  const raw = document.getElementById('filename').value.trim();
+  const name = (raw.replace(/[^\w\-]+/g, '-').replace(/^-+|-+$/g, '')) || 'pixel-art';
+  const fmt = document.getElementById('format').value;
+  const scale = Math.max(8, Math.round(1024 / size));
+  const out = buildExportCanvas(scale);
+
+  if (fmt === 'png') {
+    downloadURL(out.toDataURL('image/png'), name + '.png');
+    statusEl.textContent = 'Saved as ' + name + '.png';
+  } else if (fmt === 'jpg') {
+    downloadURL(out.toDataURL('image/jpeg', 0.95), name + '.jpg');
+    statusEl.textContent = 'Saved as ' + name + '.jpg';
+  } else {
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      statusEl.textContent = 'PDF library not loaded — try again online.';
+      return;
+    }
+    const { jsPDF } = window.jspdf;
+    const w = out.width, h = out.height;
+    const doc = new jsPDF({
+      orientation: w > h ? 'landscape' : 'portrait',
+      unit: 'px',
+      format: [w, h]
+    });
+    doc.addImage(out.toDataURL('image/png'), 'PNG', 0, 0, w, h);
+    doc.save(name + '.pdf');
+    statusEl.textContent = 'Saved as ' + name + '.pdf';
+  }
+});
+
+/* ===== BOOT ===== */
+initGrid(32);
+initIcons();
+</script>
+</body>
+</html>

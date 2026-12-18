@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>PDF to Image · Jessa Tools</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  transition: background 0.3s ease, color 0.2s ease;
+  line-height: 1.5;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+:root {
+  --primary: #22c55e;
+  --primary-soft: #4ade80;
+  --primary-glow: rgba(34, 197, 94, 0.15);
+  --primary-dark: #16a34a;
+  --bg: #ffffff;
+  --text: #0a0c12;
+  --text-muted: #4b5563;
+  --card: #ffffff;
+  --card-border: rgba(0,0,0,0.05);
+  --card-shadow: 0 20px 35px -12px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.02);
+  --icon-bg: #f0fdf4;
+  --input-border: #e2e8f0;
+  --input-focus: #22c55e;
+  --navbar-bg: rgba(255,255,255,0.85);
+}
+
+body.dark {
+  --bg: #0f172a;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --card: #1e293b;
+  --card-border: #334155;
+  --card-shadow: 0 20px 35px -12px rgba(0,0,0,0.4);
+  --icon-bg: #14532d;
+  --input-border: #334155;
+  --input-focus: #4ade80;
+  --navbar-bg: rgba(15,23,42,0.9);
+}
+
+.navbar {
+  position: sticky;
+  top: 0;
+  backdrop-filter: blur(16px);
+  background: var(--navbar-bg);
+  border-bottom: 1px solid var(--card-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 8%;
+  z-index: 100;
+}
+
+.logo {
+  font-size: 1.7rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--primary);
+}
+
+.toggle {
+  background: var(--card);
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 40px;
+  cursor: pointer;
+  border: 1px solid var(--card-border);
+  transition: 0.25s;
+}
+.toggle:hover {
+  background: var(--icon-bg);
+  border-color: var(--primary);
+  transform: scale(0.96);
+}
+
+.container {
+  max-width: 800px;
+  margin: 40px auto;
+  padding: 0 20px;
+  width: 100%;
+}
+
+.tool-header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+.tool-header h1 {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--primary);
+  margin-bottom: 8px;
+}
+.tool-header p {
+  color: var(--text-muted);
+  font-size: 1rem;
+}
+
+.main-card {
+  background: var(--card);
+  border-radius: 32px;
+  border: 2px solid var(--primary);
+  padding: 32px 28px;
+  box-shadow: var(--card-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Upload */
+.dropzone {
+  border: 2px dashed var(--input-border);
+  border-radius: 20px;
+  padding: 32px 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  background: var(--bg);
+}
+.dropzone:hover {
+  border-color: var(--primary);
+  background: var(--icon-bg);
+  transform: scale(0.98);
+}
+.dropzone i {
+  color: var(--primary);
+  width: 48px;
+  height: 48px;
+  margin-bottom: 12px;
+}
+.file-loaded {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  background: var(--icon-bg);
+  border-radius: 16px;
+  border: 1px solid var(--primary);
+}
+.file-loaded span {
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.btn-canvas {
+  padding: 8px 18px;
+  border-radius: 30px;
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  color: var(--text);
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s;
+  font-size: 0.85rem;
+}
+.btn-canvas:hover {
+  border-color: var(--primary);
+  background: var(--icon-bg);
+}
+
+/* Options */
+.options-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.option-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.option-group label {
+  font-weight: 600;
+  color: var(--text);
+  font-size: 0.9rem;
+}
+.option-group select,
+.option-group input[type="range"] {
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--input-border);
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 500;
+  cursor: pointer;
+}
+.option-group input[type="range"] {
+  width: 100px;
+  cursor: pointer;
+  accent-color: var(--primary);
+}
+
+/* Pages grid */
+.pages-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 16px;
+}
+.page-card {
+  background: var(--bg);
+  border: 1px solid var(--input-border);
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.page-card canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid var(--input-border);
+  background: #fff;
+}
+.page-card .page-label {
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.page-card .btn-download {
+  background: var(--primary);
+  color: white;
+  padding: 6px 12px;
+  border-radius: 30px;
+  border: none;
+  cursor: pointer;
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: 0.2s;
+}
+.page-card .btn-download:hover {
+  background: var(--primary-dark);
+}
+
+.action-bar {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: white;
+  padding: 14px 28px;
+  border-radius: 60px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  transition: 0.2s;
+}
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px var(--primary-glow);
+}
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.processing-text {
+  text-align: center;
+  color: var(--primary);
+  font-weight: 600;
+  display: none;
+}
+
+.footer {
+  text-align: center;
+  margin-top: auto;
+  padding: 24px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  border-top: 1px var(--card-border) solid;
+}
+.footer span {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+@media (max-width: 500px) {
+  .navbar { padding: 12px 5%; }
+  .logo { font-size: 1.4rem; gap: 6px; }
+  .container { margin: 24px auto; }
+  .tool-header h1 { font-size: 1.8rem; }
+  .main-card { padding: 24px 18px; border-radius: 28px; }
+  .pages-grid {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  }
+}
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="logo"><i data-lucide="layout-template"></i> Jessa Tools</div>
+  <div class="toggle" onclick="toggleMode()"><i data-lucide="moon" id="theme-icon"></i></div>
+</nav>
+
+<main class="container">
+  <div class="tool-header">
+    <h1>PDF to Image</h1>
+    <p>Convert each page of a PDF to PNG or JPG images</p >
+  </div>
+
+  <div class="main-card">
+    <!-- Upload -->
+    <div id="uploadArea">
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('pdfInput').click()">
+        <i data-lucide="file-plus"></i>
+        <p><strong>Click to upload PDF</strong></p >
+        <p style="font-size:0.85rem">or drag & drop here</p >
+        <input type="file" id="pdfInput" hidden accept="application/pdf">
+      </div>
+      <div id="fileInfo" style="display:none;" class="file-loaded">
+        <i data-lucide="file-text" style="color: var(--primary);"></i>
+        <span id="fileName"></span>
+        <button class="btn-canvas" onclick="resetPDF()" style="margin-left:auto;">Change</button>
+      </div>
+    </div>
+
+    <!-- Options (hidden until file loaded) -->
+    <div id="optionsArea" style="display:none;">
+      <div class="options-row">
+        <div class="option-group">
+          <label for="formatSelect">Format:</label>
+          <select id="formatSelect">
+            <option value="png">PNG</option>
+            <option value="jpg">JPG</option>
+          </select>
+        </div>
+        <div class="option-group" id="qualityGroup" style="display:none;">
+          <label for="qualityRange">Quality:</label>
+          <input type="range" id="qualityRange" min="0.1" max="1" step="0.05" value="0.92">
+          <span id="qualityLabel">92%</span>
+        </div>
+      </div>
+
+      <!-- Thumbnails -->
+      <div id="pagesGrid" class="pages-grid"></div>
+
+      <!-- Action -->
+      <div class="action-bar">
+        <button class="btn-primary" id="downloadAllBtn">
+          <i data-lucide="folder-output"></i> Download All as ZIP
+        </button>
+      </div>
+      <div class="processing-text" id="processingMsg">Rendering pages…</div>
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  © 2026 Jessa Tools · Designed by <span>Jessa Mae & Muwonge Derrick</span>
+</footer>
+
+<script>
+(function() {
+  // PDF.js worker
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  // Dark mode
+  function initIcons() { if (typeof lucide !== 'undefined') lucide.createIcons(); }
+  window.toggleMode = function() {
+    document.body.classList.toggle('dark');
+    const icon = document.getElementById('theme-icon');
+    const isDark = document.body.classList.contains('dark');
+    icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+    localStorage.setItem('jessa_theme', isDark ? 'dark' : 'light');
+    initIcons();
+  };
+  const savedTheme = localStorage.getItem('jessa_theme');
+  if (savedTheme === 'dark') {
+    document.body.classList.add('dark');
+    document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+  } else if (savedTheme === 'light') {document.body.classList.remove('dark');
+  } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    document.body.classList.add('dark');
+    document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+  }
+
+  let pdfDoc = null;
+  let totalPages = 0;
+  let pageImages = {}; // pageNum (1-indexed) -> { dataURL, blob, width, height }
+
+  const pdfInput = document.getElementById('pdfInput');
+  const dropzone = document.getElementById('dropzone');
+  const fileInfo = document.getElementById('fileInfo');
+  const fileNameSpan = document.getElementById('fileName');
+  const optionsArea = document.getElementById('optionsArea');
+  const formatSelect = document.getElementById('formatSelect');
+  const qualityGroup = document.getElementById('qualityGroup');
+  const qualityRange = document.getElementById('qualityRange');
+  const qualityLabel = document.getElementById('qualityLabel');
+  const pagesGrid = document.getElementById('pagesGrid');
+  const downloadAllBtn = document.getElementById('downloadAllBtn');
+  const processingMsg = document.getElementById('processingMsg');
+
+  pdfInput.addEventListener('change', handleFileSelect);
+  dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.style.borderColor = 'var(--primary)'; });
+  dropzone.addEventListener('dragleave', () => { dropzone.style.borderColor = 'var(--input-border)'; });
+  dropzone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropzone.style.borderColor = 'var(--input-border)';
+    const files = e.dataTransfer.files;
+    if (files.length && files[0].type === 'application/pdf') {
+      pdfInput.files = files;
+      handleFileSelect({ target: pdfInput });
+    } else {
+      alert('Please drop a PDF file.');
+    }
+  });
+
+  async function handleFileSelect(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    resetUI();
+    const reader = new FileReader();
+    reader.onload = async function() {
+      try {
+        const typedArray = new Uint8Array(reader.result);
+        pdfDoc = await pdfjsLib.getDocument({ data: typedArray }).promise;
+        totalPages = pdfDoc.numPages;
+        if (totalPages === 0) {
+          alert('The PDF appears to be empty.');
+          resetUI();
+          return;
+        }
+
+        fileInfo.style.display = 'flex';
+        dropzone.style.display = 'none';
+        fileNameSpan.textContent = file.name;
+        optionsArea.style.display = 'block';
+        qualityGroup.style.display = formatSelect.value === 'jpg' ? 'flex' : 'none';
+
+        // Render thumbnails
+        processingMsg.style.display = 'block';
+        await renderAllPages();
+        processingMsg.style.display = 'none';
+        initIcons();
+      } catch (err) {
+        alert('Error loading PDF: ' + err.message);
+        resetUI();
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function resetUI() {
+    fileInfo.style.display = 'none';
+    dropzone.style.display = 'block';
+    optionsArea.style.display = 'none';
+    pagesGrid.innerHTML = '';
+    processingMsg.style.display = 'none';
+    pageImages = {};
+    totalPages = 0;
+    pdfDoc = null;
+    pdfInput.value = '';
+    initIcons();
+  }
+
+  window.resetPDF = function() {
+    resetUI();
+  };
+
+  // Quality slider update
+  qualityRange.addEventListener('input', () => {
+    qualityLabel.textContent = Math.round(qualityRange.value * 100) + '%';
+  });
+
+  // Toggle quality visibility based on format
+  formatSelect.addEventListener('change', () => {
+    qualityGroup.style.display = formatSelect.value === 'jpg' ? 'flex' : 'none';
+  });
+
+  // Render all pages at a lower scale for thumbnails, store full-res images for download
+  async function renderAllPages() {
+    pagesGrid.innerHTML = '';
+    pageImages = {};
+    const scaleThumb = 0.5; // thumbnail scale
+    const scaleFull = 2.0;  // full resolution for download
+
+    for (let i = 1; i <= totalPages; i++) {
+      const page = await pdfDoc.getPage(i);
+      const viewportThumb = page.getViewport({ scale: scaleThumb });
+      const viewportFull = page.getViewport({ scale: scaleFull });
+
+      // Render thumbnail
+      const canvasThumb = document.createElement('canvas');
+      canvasThumb.width = viewportThumb.width;
+      canvasThumb.height = viewportThumb.height;
+      const ctxThumb = canvasThumb.getContext('2d');
+      await page.render({ canvasContext: ctxThumb, viewport: viewportThumb }).promise;
+
+      // Render full-res image
+      const canvasFull = document.createElement('canvas');
+      canvasFull.width = viewportFull.width;
+      canvasFull.height = viewportFull.height;
+      const ctxFull = canvasFull.getContext('2d');
+      await page.render({ canvasContext: ctxFull, viewport: viewportFull }).promise;
+
+      // Convert full-res to blob (PNG for now, will convert to JPG if needed on download)
+      const fullBlobPng = await new Promise(resolve => canvasFull.toBlob(resolve, 'image/png'));
+      const fullDataUrl = canvasFull.toDataURL('image/png'); // for JPG conversion we'll need to re-encode
+
+      pageImages[i] = {
+        thumbDataUrl: canvasThumb.toDataURL('image/png'),
+        fullBlobPng,
+        fullCanvas: canvasFull, // keep canvas for on-the-fly JPG conversion
+        width: viewportFull.width,
+        height: viewportFull.height,
+      };
+
+      // Add card
+      const card = document.createElement('div');
+      card.className = 'page-card';
+      const img = document.createElement('canvas');
+      img.width = viewportThumb.width;
+      img.height = viewportThumb.height;
+      img.style.cssText = 'width:100%; height:auto;';
+      const ctxImg = img.getContext('2d');
+      const thumbImage = new Image();
+      thumbImage.src = canvasThumb.toDataURL();
+      await new Promise(resolve => { thumbImage.onload = resolve; });
+      ctxImg.drawImage(thumbImage, 0, 0);
+      card.appendChild(img);
+
+      const label = document.createElement('div');
+      label.className = 'page-label';
+      label.textContent = `Page ${i}`;
+      card.appendChild(label);
+
+      const downloadBtn = document.createElement('button');
+      downloadBtn.className = 'btn-download';
+      downloadBtn.innerHTML = `<i data-lucide="download" style="width:14px;"></i> Download`;
+      downloadBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        downloadSinglePage(i);
+      });
+      card.appendChild(downloadBtn);
+      pagesGrid.appendChild(card);
+    }
+  }
+
+  async function getPageBlob(pageNum, format) {
+    const data = pageImages[pageNum];
+    if (!data) throw new Error('Page not found');
+    if (format === 'png') {
+      return data.fullBlobPng;
+    } else if (format === 'jpg') {
+      const quality = parseFloat(qualityRange.value);
+      const canvas = data.fullCanvas;
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+      return blob;
+    }
+    throw new Error('Unknown format');
+  }
+
+  function downloadSinglePage(pageNum) {
+    const format = formatSelect.value;
+    getPageBlob(pageNum, format).then(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const ext = format === 'jpg' ? 'jpg' : 'png';
+      const baseName = fileNameSpan.textContent.replace(/\.pdf$/i, '');
+      a.download = `${baseName}_page_${pageNum}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+  }
+
+  // Download all as ZIP
+  downloadAllBtn.addEventListener('click', async () => {
+    if (!pdfDoc) return;
+    processingMsg.style.display = 'block';
+    downloadAllBtn.disabled = true;
+    try {
+      const zip = new JSZip();
+      const format = formatSelect.value;
+      const ext = format === 'jpg' ? 'jpg' : 'png';
+      const quality = parseFloat(qualityRange.value);
+      const baseName = fileNameSpan.textContent.replace(/\.pdf$/i, '');
+
+      for (let i = 1; i <= totalPages; i++) {
+        const blob = await getPageBlob(i, format);
+        zip.file(`page_${i}.${ext}`, blob, { binary: true });
+      }
+
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      const url = URL.createObjectURL(zipBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${baseName}_images.zip`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      alert('Error creating ZIP: ' + err.message);
+    } finally {
+      processingMsg.style.display = 'none';
+      downloadAllBtn.disabled = false;
+    }
+  });
+
+  initIcons();
+})();
+</script>
+</body>
+</html>

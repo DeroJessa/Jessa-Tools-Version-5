@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Pie Chart Maker · Jessa Tools</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.3s ease, color 0.2s ease;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    :root {
+      --primary: #22c55e;
+      --primary-soft: #4ade80;
+      --primary-glow: rgba(34, 197, 94, 0.15);
+      --primary-dark: #16a34a;
+      --bg: #ffffff;
+      --bg-soft: #fafcff;
+      --text: #0a0c12;
+      --text-muted: #4b5563;
+      --card: #ffffff;
+      --card-border: rgba(0, 0, 0, 0.05);
+      --card-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.02);
+      --icon-bg: #f0fdf4;
+      --dropzone-border: #cbd5e1;
+      --navbar-bg: rgba(255, 255, 255, 0.85);
+      --input-bg: #ffffff;
+    }
+    body.dark {
+      --bg: #0f172a;
+      --bg-soft: #0f172a;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --card: #1e293b;
+      --card-border: #334155;
+      --card-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.4);
+      --icon-bg: #14532d;
+      --dropzone-border: #475569;
+      --navbar-bg: rgba(15, 23, 42, 0.9);
+      --input-bg: #1e293b;
+    }
+    .navbar {
+      position: sticky; top: 0; backdrop-filter: blur(16px);
+      background: var(--navbar-bg); border-bottom: 1px solid var(--card-border);
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 5%; z-index: 100;
+    }
+    .logo { font-size: 1.5rem; font-weight: 800; display: flex; align-items: center; gap: 8px; color: var(--primary); }
+    .toggle {
+      background: var(--card); width: 40px; height: 40px; display: flex;
+      align-items: center; justify-content: center; border-radius: 40px;
+      cursor: pointer; border: 1px solid var(--card-border); transition: 0.25s;
+    }
+    .toggle:hover { background: var(--icon-bg); border-color: var(--primary); }
+    .container { max-width: 1000px; margin: 30px auto; padding: 0 16px; }
+    .tool-header { text-align: center; margin-bottom: 24px; }
+    .tool-header h1 { font-size: clamp(1.8rem, 5vw, 2.2rem); font-weight: 800; color: var(--primary); margin-bottom: 6px; }
+    .tool-header p { color: var(--text-muted); font-size: 0.95rem; }
+    .card {
+      background: var(--card); border-radius: 28px; border: 2px solid var(--primary);
+      padding: clamp(16px, 4vw, 28px); box-shadow: var(--card-shadow);
+    }
+    .btn-action {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white; padding: 10px 22px; border-radius: 50px; font-weight: 600;
+      border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: 0.2s; font-size: 0.9rem;
+    }
+    .btn-action:hover { transform: translateY(-2px); box-shadow: 0 8px 20px var(--primary-glow); }
+    .btn-secondary {
+      background: var(--card-border); color: var(--text); border: none; padding: 8px 18px;
+      border-radius: 40px; cursor: pointer; font-weight: 500; transition: 0.2s; font-size: 0.9rem;
+    }
+    .btn-secondary:hover { background: var(--text-muted); color: white; }
+    .footer {
+      text-align: center; margin-top: 30px; padding: 20px;
+      border-top: 1px solid var(--card-border); color: var(--text-muted);
+      font-size: 0.75rem;
+    }
+    .footer span { color: var(--primary); }
+
+    .input-section { margin-bottom: 24px; }
+    .section-title { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 1.2rem; font-weight: 600; }
+    .input-group { margin-bottom: 18px; }
+    .input-group label { display: block; margin-bottom: 5px; font-weight: 500; color: var(--text-muted); font-size: 0.9rem; }
+    .input-group input, .input-group select {
+      width: 100%; padding: 10px 14px; border-radius: 14px;
+      border: 1.5px solid var(--card-border); background: var(--input-bg);
+      color: var(--text); font-family: 'Inter', sans-serif; font-size: 0.9rem;
+      outline: none; transition: border 0.2s;
+    }
+    .input-group input:focus, .input-group select:focus { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-glow); }
+    .data-rows { max-height: 280px; overflow-y: auto; padding-right: 4px; margin-bottom: 16px; }
+    .data-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; flex-wrap: wrap; }
+    .data-row input { flex: 1 1 120px; padding: 8px 10px; border-radius: 12px; border: 1.5px solid var(--card-border); background: var(--input-bg); color: var(--text); font-size: 0.85rem; }
+    .row-actions { display: flex; gap: 4px; }
+    .icon-btn-small { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 5px; border-radius: 30px; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+    .icon-btn-small:hover { background: var(--icon-bg); color: var(--primary); }
+    .icon-btn-small:disabled { opacity: 0.4; cursor: not-allowed; }
+    .add-row-btn { margin-top: 6px; width: 100%; justify-content: center; }
+
+    .palette-row { display: flex; align-items: center; gap: 16px; margin: 20px 0 16px; flex-wrap: wrap; }
+    .palette-select { flex: 1; min-width: 180px; }
+
+    .chart-output { margin-top: 24px; display: none; }
+    .chart-container { position: relative; width: 100%; max-width: 450px; margin: 0 auto 20px; }
+    canvas#pieChart { width: 100% !important; height: auto !important; background: var(--bg-soft); border-radius: 20px; padding: 8px; }
+    .filename-container { margin: 18px 0 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .filename-input { flex: 1 1 180px; padding: 10px 14px; border-radius: 40px; border: 1.5px solid var(--card-border); background: var(--input-bg); color: var(--text); font-family: 'Inter', sans-serif; font-size: 0.9rem; outline: none; }
+    .filename-input:focus { border-color: var(--primary); }
+    .export-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+    .info-note { font-size: 0.75rem; color: var(--text-muted); margin-top: 10px; display: flex; align-items: center; gap: 4px; }
+    @media (max-width: 480px) { .btn-action { padding: 8px 16px; font-size: 0.85rem; } .export-actions { flex-direction: column; } }
+  </style>
+</head>
+<body>
+<div class="navbar">
+  <div class="logo"><i data-lucide="layout-template"></i> Jessa Tools</div>
+  <div class="toggle" onclick="toggleMode()"><i data-lucide="moon" id="theme-icon"></i></div>
+</div>
+
+<div class="container">
+  <div class="tool-header">
+    <h1>Pie Chart Maker</h1>
+    <p>Add data, choose colors, generate, and download</p >
+  </div>
+
+  <div class="card">
+    <div class="input-section">
+      <div class="section-title"><i data-lucide="pie-chart"></i> Chart Data</div>
+      <div class="input-group">
+        <label>Chart Title (optional)</label>
+        <input type="text" id="chartTitle" placeholder="e.g., Monthly Expenses" value="">
+      </div>
+      <div id="dataRowsContainer" class="data-rows"></div>
+      <button class="btn-secondary add-row-btn" id="addRowBtn"><i data-lucide="plus-circle"></i> Add Row</button>
+      <div class="palette-row">
+        <div class="palette-select">
+          <label>Color Palette</label>
+          <select id="paletteSelect">
+            <option value="forest">🌿 Forest Green (Gradient)</option>
+            <option value="ocean">🌊 Ocean Blue (Gradient)</option>
+            <option value="sunset">🌅 Sunset Warm (Gradient)</option>
+            <option value="pastel">🎨 Pastel Soft</option>
+            <option value="vibrant">✨ Vibrant Mix</option>
+          </select>
+        </div>
+        <button class="btn-action" id="generateBtn"><i data-lucide="refresh-cw"></i> Generate Chart</button>
+      </div>
+      <div class="info-note"><i data-lucide="info" style="width: 14px; height: 14px;"></i><span>Add as many rows as you need. Click Generate to see chart.</span></div>
+    </div>
+
+    <div id="chartOutput" class="chart-output">
+      <div class="chart-container"><canvas id="pieChart"></canvas></div>
+      <div class="filename-container">
+        <span style="display: flex; align-items: center; gap: 4px; color: var(--text-muted);"><i data-lucide="tag"></i> Filename:</span>
+        <input type="text" id="filenameInput" class="filename-input" placeholder="pie-chart" value="pie-chart">
+      </div>
+      <div class="export-actions">
+        <button class="btn-action" id="downloadPngBtn"><i data-lucide="image"></i> Save as PNG</button>
+        <button class="btn-action" id="downloadPdfBtn"><i data-lucide="file-text"></i> Save as PDF</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">© 2026 Jessa Tools · Designed by <span>Jessa Mae & Muwonge Derrick</span></div>
+
+<script>
+  (function(){
+    function initIcons() { if (typeof lucide !== 'undefined') lucide.createIcons(); }
+    function setTheme(theme) {
+      const body = document.body;
+      const icon = document.getElementById("theme-icon");
+      if (theme === 'dark') {
+        body.classList.add('dark');
+        if (icon) icon.setAttribute("data-lucide", "sun");
+      } else {
+        body.classList.remove('dark');
+        if (icon) icon.setAttribute("data-lucide", "moon");
+      }
+      localStorage.setItem('jessa_theme', theme);
+      initIcons();
+    }
+    window.toggleMode = function() {
+      const isDark = document.body.classList.contains('dark');
+      setTheme(isDark ? 'light' : 'dark');
+    };
+    const savedTheme = localStorage.getItem('jessa_theme');
+    if (savedTheme === 'dark') setTheme('dark');
+    else if (savedTheme === 'light') setTheme('light');
+    else {
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      setTheme(prefersDark ? 'dark' : 'light');
+    }
+
+    const chartCanvas = document.getElementById('pieChart');
+    const chartOutput = document.getElementById('chartOutput');
+    const ctx = chartCanvas.getContext('2d');
+    let pieChart = null;
+    let dataRows = [{ label: '', value: '' }, { label: '', value: '' }, { label: '', value: '' }];
+    const container = document.getElementById('dataRowsContainer');
+    const chartTitleInput = document.getElementById('chartTitle');
+    const filenameInput = document.getElementById('filenameInput');
+    const paletteSelect = document.getElementById('paletteSelect');
+
+    const palettes = {
+      forest: ['#22c55e', '#16a34a', '#15803d', '#166534', '#14532d', '#047857', '#0f766e'],
+      ocean: ['#3b82f6', '#2563eb', '#1d4ed8', '#1e40af', '#0369a1', '#0284c7', '#0ea5e9'],
+      sunset: ['#f59e0b', '#ea580c', '#dc2626', '#b91c1c', '#c2410c', '#d97706', '#eab308'],
+      pastel: ['#fbcfe8', '#f9a8d4', '#fde68a', '#a7f3d0', '#bfdbfe', '#c7d2fe', '#ddd6fe'],
+      vibrant: ['#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899']
+    };
+
+    function renderDataRows() {
+      let html = '';
+      dataRows.forEach((row, index) => {
+        html += `<div class="data-row" data-index="${index}"><input type="text" placeholder="Label" class="row-label" value="${escapeHtml(row.label)}" /><input type="number" placeholder="Value" class="row-value" value="${row.value}" min="0" step="any" /><div class="row-actions"><button class="icon-btn-small remove-row-btn" title="Remove row" ${dataRows.length <= 1 ? 'disabled' : ''}><i data-lucide="trash-2"></i></button></div></div>`;
+      });
+      container.innerHTML = html;
+      initIcons();
+      document.querySelectorAll('.data-row').forEach((rowEl, idx) => {
+        const labelInput = rowEl.querySelector('.row-label');
+        const valueInput = rowEl.querySelector('.row-value');
+        labelInput.addEventListener('input', () => { dataRows[idx].label = labelInput.value; });
+        valueInput.addEventListener('input', () => { dataRows[idx].value = valueInput.value; });
+        const removeBtn = rowEl.querySelector('.remove-row-btn');
+        if (removeBtn) removeBtn.addEventListener('click', () => { if (dataRows.length > 1) { dataRows.splice(idx, 1); renderDataRows(); } });
+      });
+    }
+
+    function escapeHtml(str) { return String(str).replace(/[&<>]/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[m] || m)); }
+
+    function getChartData() {
+      const labels = [], values = [];
+      const palette = palettes[paletteSelect.value] || palettes.forest;
+      for (let i = 0; i < dataRows.length; i++) {
+        const row = dataRows[i], label = row.label.trim(), val = parseFloat(row.value);
+        if (label === '' || isNaN(val) || val < 0) return { valid: false, error: 'All labels must be non-empty and values positive numbers.' };
+        labels.push(label); values.push(val);
+      }
+      if (values.reduce((a,b) => a + b, 0) === 0) return { valid: false, error: 'Sum of values cannot be zero.' };
+      return { valid: true, labels, values, backgroundColors: values.map((_, i) => palette[i % palette.length]) };
+    }
+
+    function generateChart() {
+      const chartData = getChartData();
+      if (!chartData.valid) { alert(chartData.error); return; }
+      chartOutput.style.display = 'block';
+      const title = chartTitleInput.value.trim() || 'Pie Chart';
+      if (pieChart) pieChart.destroy();
+      const textColor = getComputedStyle(document.body).getPropertyValue('--text').trim();
+      const cardColor = getComputedStyle(document.body).getPropertyValue('--card').trim();
+      pieChart = new Chart(ctx, {
+        type: 'pie',
+        data: { labels: chartData.labels, datasets: [{ data: chartData.values, backgroundColor: chartData.backgroundColors, borderWidth: 2, borderColor: cardColor }] },
+        options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom', labels: { color: textColor, font: {size: 11} } }, title: { display: true, text: title, color: textColor, font: { size: 15, weight: 'bold' } } } }
+      });
+    }
+
+    document.getElementById('addRowBtn').addEventListener('click', () => { dataRows.push({ label: '', value: '' }); renderDataRows(); });
+    document.getElementById('generateBtn').addEventListener('click', generateChart);
+
+    // FIX: Function to capture canvas with solid background
+    function getSolidCanvas() {
+        const tempCanvas = document.createElement('canvas');
+        const tempCtx = tempCanvas.getContext('2d');
+        tempCanvas.width = chartCanvas.width;
+        tempCanvas.height = chartCanvas.height;
+        const isDark = document.body.classList.contains('dark');
+        // Fill background based on theme (Dark Navy or White)
+        tempCtx.fillStyle = isDark ? '#0f172a' : '#ffffff';
+        tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+        tempCtx.drawImage(chartCanvas, 0, 0);
+        return tempCanvas;
+    }
+
+    document.getElementById('downloadPngBtn').addEventListener('click', () => {
+      if (!pieChart) { alert('Please generate the chart first.'); return; }
+      const finalCanvas = getSolidCanvas();
+      const link = document.createElement('a');
+      link.download = (filenameInput.value.trim() || 'pie-chart') + '.png';
+      link.href = finalCanvas.toDataURL('image/png');
+      link.click();
+    });
+
+    document.getElementById('downloadPdfBtn').addEventListener('click', () => {
+      if (!pieChart) { alert('Please generate the chart first.'); return; }
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const isDark = document.body.classList.contains('dark');
+      const finalCanvas = getSolidCanvas();
+      const imgData = finalCanvas.toDataURL('image/png');
+      
+      if(isDark) {
+          pdf.setFillColor(15, 23, 42); 
+          pdf.rect(0, 0, 210, 297, 'F');
+      }
+
+      pdf.setFontSize(18);
+      pdf.setTextColor(34, 197, 94);
+      pdf.text(chartTitleInput.value.trim() || 'Pie Chart', 105, 20, { align: 'center' });
+      
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const imgWidth = pageWidth - 30;
+      const imgHeight = (chartCanvas.height * imgWidth) / chartCanvas.width;
+      pdf.addImage(imgData, 'PNG', 15, 30, imgWidth, imgHeight);
+      
+      pdf.setFontSize(10);
+      pdf.setTextColor(isDark ? 200 : 100);
+      let yOffset = 30 + imgHeight + 8;
+      pdf.text('Data Summary:', 15, yOffset);
+      yOffset += 5;
+      dataRows.forEach(row => {
+        if (yOffset > 280) { pdf.addPage(); yOffset = 20; }
+        pdf.text(`${row.label}: ${row.value}`, 20, yOffset);
+        yOffset += 5;
+      });
+      pdf.save((filenameInput.value.trim() || 'pie-chart') + '.pdf');
+    });
+
+    const observer = new MutationObserver(() => {
+      if (pieChart) {
+        const textColor = getComputedStyle(document.body).getPropertyValue('--text').trim();
+        const borderColor = getComputedStyle(document.body).getPropertyValue('--card').trim();
+        pieChart.options.plugins.legend.labels.color = textColor;
+        pieChart.options.plugins.title.color = textColor;
+        pieChart.data.datasets[0].borderColor = borderColor;
+        pieChart.update();
+      }
+    });
+    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+    renderDataRows();
+    initIcons();
+  })();
+</script>
+</body>
+
+</html>

@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>QR Code Generator - Jessa Tools</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            transition: background 0.3s ease, color 0.2s ease;
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+
+        /* ===== THEME VARIABLES (same as index) ===== */
+        :root {
+            --primary: #22c55e;
+            --primary-soft: #4ade80;
+            --primary-glow: rgba(34, 197, 94, 0.15);
+            --primary-dark: #16a34a;
+            --bg: #ffffff;
+            --bg-soft: #fafcff;
+            --text: #0a0c12;
+            --text-muted: #4b5563;
+            --card: #ffffff;
+            --card-border: rgba(0, 0, 0, 0.05);
+            --card-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.02);
+            --icon-bg: #f0fdf4;
+            --input-border: #e2e8f0;
+            --navbar-bg: rgba(255, 255, 255, 0.85);
+        }
+
+        body.dark {
+            --bg: #0f172a;
+            --bg-soft: #0f172a;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --card: #1e293b;
+            --card-border: #334155;
+            --card-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.4);
+            --icon-bg: #14532d;
+            --input-border: #334155;
+            --navbar-bg: rgba(15, 23, 42, 0.9);
+        }
+
+        /* ===== NAVBAR ===== */
+        .navbar {
+            position: sticky;
+            top: 0;
+            backdrop-filter: blur(16px);
+            background: var(--navbar-bg);
+            border-bottom: 1px solid var(--card-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 8%;
+            z-index: 100;
+        }
+        .logo {
+            font-size: 1.7rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--primary);  /* ✅ solid green, no gradient */
+        }
+        .logo i {
+            color: var(--primary);
+        }
+        .toggle {
+            background: var(--card);
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 40px;
+            cursor: pointer;
+            border: 1px solid var(--card-border);
+            transition: 0.25s;
+        }
+        .toggle:hover {
+            background: var(--icon-bg);
+            border-color: var(--primary);
+            transform: scale(0.96);
+        }
+
+        /* ===== MAIN CONTAINER ===== */
+        .container {
+            max-width: 560px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .qr-card {
+            background: var(--card);
+            border-radius: 32px;
+            border: 2px solid var(--primary);
+            box-shadow: var(--card-shadow);
+            padding: 32px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .qr-card:hover {
+            box-shadow: 0 20px 35px -12px var(--primary-glow);
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 28px;
+            text-align: center;
+            color: var(--primary);  /* ✅ solid green heading, no gradient */
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        input[type="text"], input[type="file"] {
+            width: 100%;
+            padding: 14px 16px;
+            background: var(--bg);
+            border: 1px solid var(--input-border);
+            border-radius: 16px;
+            font-family: 'Inter', monospace;
+            font-size: 0.95rem;
+            color: var(--text);
+            transition: 0.2s;
+        }
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+        .color-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        .color-input {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--bg);
+            border: 1px solid var(--input-border);
+            padding: 8px 12px;
+            border-radius: 16px;
+        }
+        input[type="color"] {
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            border-radius: 12px;
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 60px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 8px;
+        }
+        #gen-btn {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            box-shadow: 0 8px 20px var(--primary-glow);
+        }
+        #gen-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px var(--primary-glow);
+        }
+        #dl-btn {
+            background: var(--card-border);
+            color: var(--text);
+            display: none;
+        }
+        #dl-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        #qrcode-raw { display: none; }
+
+        #output-container {
+            margin-top: 32px;
+            text-align: center;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+        #final-canvas {
+            max-width: 100%;
+            height: auto;
+            border-radius: 20px;
+            background: white;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+        }
+
+        .footer-note {
+            text-align: center;
+            margin-top: 32px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--card-border);
+            padding-top: 24px;
+        }
+
+        @media (max-width: 500px) {
+            .qr-card { padding: 24px; }
+            h1 { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="navbar">
+    <div class="logo">
+        <i data-lucide="layout-template"></i> Jessa Tools
+    </div>
+    <div class="toggle" onclick="toggleMode()">
+        <i data-lucide="moon" id="theme-icon"></i>
+    </div>
+</div>
+
+<div class="container">
+    <div class="qr-card">
+        <h1>QR Code Generator</h1>
+
+        <div class="form-group">
+            <label>Content (URL or Text)</label>
+            <input type="text" id="qr-text" placeholder="https://example.com or any text">
+        </div>
+
+        <div class="color-row form-group">
+            <div>
+                <label>QR Color</label>
+                <div class="color-input">
+                    <input type="color" id="dark-color" value="#000000">
+                    <span style="font-size: 13px;">Dots</span>
+                </div>
+            </div>
+            <div>
+                <label>Background</label>
+                <div class="color-input">
+                    <input type="color" id="light-color" value="#ffffff">
+                    <span style="font-size: 13px;">Base</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Center Logo (optional, PNG with transparency works best)</label>
+            <input type="file" id="logo-file" accept="image/*">
+        </div>
+
+        <button id="gen-btn"><i data-lucide="qrcode"></i> Generate QR Code</button>
+
+        <div id="output-container">
+            <canvas id="final-canvas" width="400" height="400" style="width:100%; height:auto; max-width:400px;"></canvas>
+            <button id="dl-btn" style="margin-top: 20px;"><i data-lucide="download"></i> Download PNG</button>
+        </div>
+    </div>
+    <div class="footer-note">
+       <P> © 2026 Jessa Tools · Developed by <span>Jessa Mae Yamado & Muwonge Derrick Lubega</span></P>
+    </div>
+</div>
+
+<div id="qrcode-raw"></div>
+
+<script>
+    // ========== DARK MODE (sync with index.html via localStorage) ==========
+    function initIcons() { if (typeof lucide !== 'undefined') lucide.createIcons(); }
+    
+    function setTheme(theme) {
+        const body = document.body;
+        const icon = document.getElementById("theme-icon");
+        if (theme === 'dark') {
+            body.classList.add('dark');
+            if (icon) icon.setAttribute("data-lucide", "sun");
+        } else {
+            body.classList.remove('dark');
+            if (icon) icon.setAttribute("data-lucide", "moon");
+        }
+        localStorage.setItem('jessa_theme', theme);
+        initIcons();
+    }
+    
+    function toggleMode() {
+        const isDark = document.body.classList.contains('dark');
+        setTheme(isDark ? 'light' : 'dark');
+    }
+    
+    const savedTheme = localStorage.getItem('jessa_theme');
+    if (savedTheme === 'dark') setTheme('dark');
+    else if (savedTheme === 'light') setTheme('light');
+    else {
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        setTheme(prefersDark ? 'dark' : 'light');
+    }
+
+    // ========== QR CODE LOGIC ==========
+    const genBtn = document.getElementById('gen-btn');
+    const dlBtn = document.getElementById('dl-btn');
+    const qrTextInput = document.getElementById('qr-text');
+    const outputContainer = document.getElementById('output-container');
+    const finalCanvas = document.getElementById('final-canvas');
+    const rawDiv = document.getElementById('qrcode-raw');
+    const darkColorPicker = document.getElementById('dark-color');
+    const lightColorPicker = document.getElementById('light-color');
+    const logoFileInput = document.getElementById('logo-file');
+
+    function generateQR() {
+        const text = qrTextInput.value.trim();
+        if (!text) {
+            alert("Please enter text or a URL.");
+            return;
+        }
+
+        const dark = darkColorPicker.value;
+        const light = lightColorPicker.value;
+        const logoFile = logoFileInput.files[0];
+
+        // Clear previous raw QR
+        rawDiv.innerHTML = "";
+
+        // Generate new QR code (high error correction for logo)
+        new QRCode(rawDiv, {
+            text: text,
+            width: 400,
+            height: 400,
+            colorDark: dark,
+            colorLight: light,
+            correctLevel: QRCode.CorrectLevel.H
+        });
+
+        // Wait for QR code canvas to be created
+        setTimeout(() => {
+            const qrCanvas = rawDiv.querySelector('canvas');
+            if (!qrCanvas) {
+                alert("QR generation failed. Please try again.");
+                return;
+            }
+            const ctx = finalCanvas.getContext('2d');
+            finalCanvas.width = 400;
+            finalCanvas.height = 400;
+            ctx.drawImage(qrCanvas, 0, 0);
+
+            // Handle logo insertion if any
+            if (logoFile) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const logoSize = 88;
+                        const pos = (400 - logoSize) / 2;
+                        // Draw a background circle to keep QR scannable
+                        ctx.fillStyle = light;
+                        ctx.beginPath();
+                        ctx.arc(200, 200, logoSize/2 + 6, 0, Math.PI*2);
+                        ctx.fill();
+                        ctx.drawImage(img, pos, pos, logoSize, logoSize);
+                        showResult();
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(logoFile);
+            } else {
+                showResult();
+            }
+        }, 120);
+    }
+
+    function showResult() {
+        outputContainer.style.display = "block";
+        setTimeout(() => {
+            outputContainer.style.opacity = "1";
+            dlBtn.style.display = "flex";
+            initIcons();
+        }, 50);
+    }
+
+    genBtn.addEventListener('click', generateQR);
+
+    dlBtn.addEventListener('click', () => {
+        const link = document.createElement('a');
+        link.download = 'jessatools-qr.png';
+        link.href = finalCanvas.toDataURL('image/png');
+        link.click();
+    });
+
+    // No automatic generation on page load
+    window.addEventListener('load', () => {
+        initIcons();
+    });
+</script>
+</body>
+</html>

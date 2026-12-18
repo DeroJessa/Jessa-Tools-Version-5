@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>PDF Page Numbering · Jessa Tools</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            transition: background 0.3s ease, color 0.2s ease;
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        :root {
+            --primary: #22c55e;
+            --primary-soft: #4ade80;
+            --primary-glow: rgba(34, 197, 94, 0.15);
+            --primary-dark: #16a34a;
+            --bg: #ffffff;
+            --text: #0a0c12;
+            --text-muted: #4b5563;
+            --card: #ffffff;
+            --card-border: rgba(0,0,0,0.05);
+            --card-shadow: 0 20px 35px -12px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.02);
+            --icon-bg: #f0fdf4;
+            --input-border: #e2e8f0;
+            --input-focus: #22c55e;
+            --navbar-bg: rgba(255,255,255,0.85);
+        }
+
+        body.dark {
+            --bg: #0f172a;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --card: #1e293b;
+            --card-border: #334155;
+            --card-shadow: 0 20px 35px -12px rgba(0,0,0,0.4);
+            --icon-bg: #14532d;
+            --input-border: #334155;
+            --input-focus: #4ade80;
+            --navbar-bg: rgba(15,23,42,0.9);
+        }
+
+        .navbar {
+            position: sticky;
+            top: 0;
+            backdrop-filter: blur(16px);
+            background: var(--navbar-bg);
+            border-bottom: 1px solid var(--card-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 8%;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.7rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--primary);
+        }
+
+        .toggle {
+            background: var(--card);
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 40px;
+            cursor: pointer;
+            border: 1px solid var(--card-border);
+            transition: 0.25s;
+        }
+        .toggle:hover {
+            background: var(--icon-bg);
+            border-color: var(--primary);
+            transform: scale(0.96);
+        }
+
+        .container {
+            max-width: 780px;
+            margin: 40px auto;
+            padding: 0 20px;
+            width: 100%;
+        }
+
+        .tool-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        .tool-header h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+        .tool-header p {
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+
+        .main-card {
+            background: var(--card);
+            border-radius: 32px;
+            border: 2px solid var(--primary);
+            padding: 32px 28px;
+            box-shadow: var(--card-shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .dropzone {
+            border: 2px dashed var(--input-border);
+            border-radius: 20px;
+            padding: 32px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            background: var(--bg);
+        }
+        .dropzone:hover {
+            border-color: var(--primary);
+            background: var(--icon-bg);
+            transform: scale(0.98);
+        }
+        .dropzone i {
+            color: var(--primary);
+            width: 48px;
+            height: 48px;
+            margin-bottom: 12px;
+        }
+        .file-loaded {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 18px;
+            background: var(--icon-bg);
+            border-radius: 16px;
+            border: 1px solid var(--primary);
+        }
+        .file-loaded span {
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .btn-canvas {
+            padding: 8px 18px;
+            border-radius: 30px;
+            border: 1px solid var(--card-border);
+            background: var(--card);
+            color: var(--text);
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+            font-size: 0.85rem;
+        }
+        .btn-canvas:hover {
+            border-color: var(--primary);
+            background: var(--icon-bg);
+        }
+
+        .section-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .position-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+        .position-label {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--text);
+            background: var(--icon-bg);
+            padding: 6px 18px;
+            border-radius: 30px;
+            border: 1px solid var(--card-border);
+            transition: all 0.25s;
+        }
+        .page-mockup {
+            position: relative;
+            width: 200px;
+            height: 260px;
+            background: var(--bg);
+            border: 2px solid var(--input-border);
+            border-radius: 10px;
+            box-shadow: var(--card-shadow);
+            background-image: repeating-linear-gradient(rgba(0,0,0,0.03) 0px, rgba(0,0,0,0.03) 2px, transparent 2px, transparent 14px);
+            background-size: 100% 16px;
+            background-position: 16px 18px;
+        }
+        .pos-btn {
+            position: absolute;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 2px solid var(--input-border);
+            background: var(--card);
+            cursor: pointer;
+            transition: all 0.25s ease;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 11px;
+            color: var(--text-muted);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+        .pos-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: scale(1.15);
+            background: var(--icon-bg);
+        }
+        .pos-btn.active {
+            border-color: var(--primary);
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 0 0 6px var(--primary-glow);
+        }
+        .pos-tl { top: 14px; left: 14px; }
+        .pos-tc { top: 14px; left: 50%; transform: translateX(-50%); }
+        .pos-tc:hover { transform: translateX(-50%) scale(1.15); }
+        .pos-tc.active { transform: translateX(-50%) scale(1); }
+        .pos-tr { top: 14px; right: 14px; }
+        .pos-bl { bottom: 14px; left: 14px; }
+        .pos-bc { bottom: 14px; left: 50%; transform: translateX(-50%); }
+        .pos-bc:hover { transform: translateX(-50%) scale(1.15); }
+        .pos-bc.active { transform: translateX(-50%) scale(1); }
+        .pos-br { bottom: 14px; right: 14px; }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+        @media (max-width: 480px) {
+            .settings-grid { grid-template-columns: 1fr; }
+        }
+        .setting-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .setting-group label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+        .setting-group select,
+        .setting-group input {
+            padding: 10px 12px;
+            border: 1.5px solid var(--input-border);
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            color: var(--text);
+            background: var(--bg);
+            transition: all 0.2s;
+            appearance: none;
+            -webkit-appearance: none;
+            cursor: pointer;
+            outline: none;
+        }
+        .setting-group select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 36px;
+        }
+        .setting-group input[type="number"] {
+            appearance: textfield;
+        }
+        .setting-group select:focus,
+        .setting-group input:focus {
+            border-color: var(--input-focus);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+
+        .custom-color-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 4px;
+        }
+        .color-picker-input {
+            width: 36px;
+            height: 36px;
+            border: 1.5px solid var(--input-border);
+            border-radius: 10px;
+            cursor: pointer;
+            padding: 2px;
+            background: var(--card);
+            transition: border-color 0.2s;
+        }
+        .hidden { display: none; }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            user-select: none;
+            padding: 4px 0;
+        }
+        .toggle-row span { font-size: 0.9rem; font-weight: 500; color: var(--text); }
+        .toggle-switch { position: relative; width: 44px; height: 26px; flex-shrink: 0; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider {
+            position: absolute; inset: 0; background: #cbd5e1; border-radius: 26px; cursor: pointer; transition: all 0.2s;
+        }
+        .toggle-slider::before {
+            content: ''; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; background: white; border-radius: 50%; transition: all 0.25s ease; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .toggle-switch input:checked + .toggle-slider { background: var(--primary); }
+        .toggle-switch input:checked + .toggle-slider::before { transform: translateX(18px); }
+
+        .filename-input {
+            width: 100%; padding: 12px 16px; border: 1.5px solid var(--input-border); border-radius: 12px; font-family: inherit; font-size: 0.9rem; background: var(--bg); color: var(--text); transition: all 0.2s; outline: none;
+        }
+        .filename-input:focus { border-color: var(--input-focus); box-shadow: 0 0 0 3px var(--primary-glow); }
+        .filename-hint { font-size: 0.75rem; color: var(--text-muted); margin-top: 6px; }
+
+        .preview-container {
+            background: var(--bg);
+            border-radius: 16px;
+            border: 1px solid var(--input-border);
+            padding: 12px;
+        }
+        .preview-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .page-nav {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text);
+        }
+        .page-nav button {
+            background: var(--card);
+            border: 1px solid var(--input-border);
+            border-radius: 8px;
+            padding: 6px 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text);
+            transition: 0.2s;
+        }
+        .page-nav button:hover {
+            border-color: var(--primary);
+            background: var(--icon-bg);
+        }
+        .page-nav button:disabled {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+        .fullscreen-btn {
+            background: var(--card);
+            border: 1px solid var(--input-border);
+            border-radius: 8px;
+            padding: 6px 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text);
+            transition: 0.2s;
+        }
+        .fullscreen-btn:hover {
+            border-color: var(--primary);
+            background: var(--icon-bg);
+        }
+        .preview-canvas-wrapper {
+            display: flex;
+            justify-content: center;
+            max-height: 550px;
+            overflow: auto;
+        }
+        canvas#previewCanvas {
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            background: white;
+            max-width: 100%;
+            height: auto;
+        }
+        .preview-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            padding: 40px;
+            text-align: center;
+        }
+
+        .buttons-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+            font-family: inherit;
+            font-size: 0.95rem;
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 18px var(--primary-glow); }
+        .btn-primary:disabled { background: #9ca3af; box-shadow: none; cursor: not-allowed; transform: none; }
+
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.3);
+            backdrop-filter: blur(6px);
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s;
+        }
+        .overlay.active { opacity: 1; pointer-events: all; }
+        .spinner-box {
+            background: var(--card);
+            border-radius: 20px;
+            padding: 24px 32px;
+            text-align: center;
+            box-shadow: var(--card-shadow);
+        }
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid var(--input-border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 12px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .spinner-text { font-weight: 500; color: var(--text); font-size: 0.9rem; }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--text);
+            color: var(--bg);
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            z-index: 100;
+            transition: transform 0.25s ease;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            pointer-events: none;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+        .toast.success { background: #16a34a; color: white; }
+        .toast.error { background: #dc2626; color: white; }
+
+        .footer {
+            text-align: center;
+            margin-top: auto;
+            padding: 24px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            border-top: 1px var(--card-border) solid;
+        }
+        .footer span { color: var(--primary); font-weight: 600; }
+
+        @media (max-width: 550px) {
+            .navbar { padding: 12px 5%; }
+            .logo { font-size: 1.4rem; gap: 6px; }
+            .container { margin: 24px auto; }
+            .tool-header h1 { font-size: 1.8rem; }
+            .main-card { padding: 24px 18px; border-radius: 28px; }
+            .preview-toolbar { flex-direction: column; align-items: flex-start; }
+        }
+
+        /* Fullscreen canvas styling */
+        canvas#previewCanvas:fullscreen {
+            background: white;
+            object-fit: contain;
+            width: 100vw;
+            height: 100vh;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo"><i data-lucide="layout-template"></i> Jessa Tools</div>
+        <div class="toggle" onclick="toggleMode()"><i data-lucide="moon" id="theme-icon"></i></div>
+    </nav>
+
+    <main class="container">
+        <div class="tool-header">
+            <h1>PDF Page Numbering</h1>
+            <p>Add professional page numbers with live PDF preview</p>
+        </div>
+
+        <div class="main-card">
+            <!-- Upload -->
+            <div id="uploadArea">
+                <div class="dropzone" id="dropzone">
+                    <i data-lucide="upload-cloud"></i>
+                    <p><strong>Click to upload PDF</strong></p>
+                    <p style="font-size:0.85rem;">No file size limit · Drag & drop supported</p>
+                    <input type="file" id="fileInput" hidden accept=".pdf" />
+                </div>
+                <div id="fileInfo" style="display:none;" class="file-loaded">
+                    <i data-lucide="file-text" style="color: var(--primary);"></i>
+                    <span id="fileNameDisplay"></span>
+                    <span id="pageCountDisplay" style="font-size:0.85rem;"></span>
+                    <button class="btn-canvas" id="removeFileBtn" style="margin-left:auto;">Change</button>
+                </div>
+            </div>
+
+            <!-- Position -->
+            <div>
+                <div class="section-title"><i data-lucide="crosshair"></i> Number Position</div>
+                <div class="position-wrapper">
+                    <div class="page-mockup" id="pageMockup">
+                        <button class="pos-btn pos-tl" data-pos="top-left">TL</button>
+                        <button class="pos-btn pos-tc" data-pos="top-center">TC</button>
+                        <button class="pos-btn pos-tr" data-pos="top-right">TR</button>
+                        <button class="pos-btn pos-bl" data-pos="bottom-left">BL</button>
+                        <button class="pos-btn pos-bc active" data-pos="bottom-center">BC</button>
+                        <button class="pos-btn pos-br" data-pos="bottom-right">BR</button>
+                    </div>
+                    <span class="position-label" id="positionLabel">Bottom Center</span>
+                </div>
+            </div>
+
+            <!-- Settings -->
+            <div>
+                <div class="section-title"><i data-lucide="settings-2"></i> Number Style</div>
+                <div class="settings-grid">
+                    <div class="setting-group">
+                        <label>Format</label>
+                        <select id="numberFormat">
+                            <option value="number">1, 2, 3…</option>
+                            <option value="page-x">Page 1</option>
+                            <option value="page-x-of-y" selected>Page 1 of 10</option>
+                            <option value="dash-x">- 1 -</option>
+                        </select>
+                    </div>
+                    <div class="setting-group">
+                        <label>Start Number</label>
+                        <input type="number" id="startNumber" value="1" min="0" max="9999">
+                    </div>
+                    <div class="setting-group">
+                        <label>Font Size</label>
+                        <select id="fontSize">
+                            <option value="10">10 pt</option>
+                            <option value="12">12 pt</option>
+                            <option value="14" selected>14 pt</option>
+                            <option value="16">16 pt</option>
+                            <option value="18">18 pt</option>
+                            <option value="20">20 pt</option>
+                            <option value="24">24 pt</option>
+                            <option value="28">28 pt</option>
+                            <option value="32">32 pt</option>
+                        </select>
+                    </div>
+                    <div class="setting-group">
+                        <label>Text Color</label>
+                        <select id="textColorSelect">
+                            <option value="#2F3E3E" selected>Dark Teal</option>
+                            <option value="#1E1E1E">Black</option>
+                            <option value="#555555">Gray</option>
+                            <option value="#777777">Light Gray</option>
+                            <option value="#2F6B6B">Teal</option>
+                            <option value="#B5453A">Red</option>
+                            <option value="#3D8B5F">Green</option>
+                            <option value="custom">Custom color…</option>
+                        </select>
+                        <div id="customColorContainer" class="custom-color-row hidden">
+                            <input type="color" id="customColorPicker" value="#000000" class="color-picker-input">
+                            <span style="font-size:0.8rem;">Pick any shade</span>
+                        </div>
+                    </div>
+                </div>
+                <label class="toggle-row" id="skipToggleRow" style="margin-top: 14px;">
+                    <div class="toggle-switch">
+                        <input type="checkbox" id="skipFirstPage">
+                        <span class="toggle-slider"></span>
+                    </div>
+                    <span>Skip first page (cover)</span>
+                </label>
+            </div>
+
+            <!-- Live Preview -->
+            <div>
+                <div class="section-title"><i data-lucide="eye"></i> Live Preview</div>
+                <div class="preview-container" id="previewContainer">
+                    <div class="preview-toolbar">
+                        <div class="page-nav">
+                            <button id="prevPageBtn" title="Previous page"><i data-lucide="chevron-left" style="width:18px;height:18px;"></i></button>
+                            <span id="currentPageLabel">Page 1</span> / <span id="totalPagesLabel">0</span>
+                            <button id="nextPageBtn" title="Next page"><i data-lucide="chevron-right" style="width:18px;height:18px;"></i></button>
+                            <span style="margin-left:8px;font-size:0.8rem;">(Skip cover: <span id="skipStatus">off</span>)</span>
+                        </div>
+                        <button class="fullscreen-btn" id="fullscreenBtn" title="Toggle fullscreen preview">
+                            <i data-lucide="maximize" style="width:18px;height:18px;"></i> Fullscreen
+                        </button>
+                    </div>
+                    <div class="preview-canvas-wrapper" id="previewWrapper">
+                        <div class="preview-placeholder" id="previewPlaceholder">
+                            <i data-lucide="file-search" style="width:32px;height:32px;margin-bottom:8px;"></i>
+                            <span>Upload a PDF to preview page numbers</span>
+                        </div>
+                        <canvas id="previewCanvas" style="display:none;"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filename -->
+            <div>
+                <div class="section-title"><i data-lucide="file-output"></i> Save As</div>
+                <input type="text" class="filename-input" id="filenameInput" placeholder="Enter custom filename…">
+                <p class="filename-hint" id="filenameHint">Default: numbered-[original-name].pdf</p>
+            </div>
+
+            <!-- Download -->
+            <div class="buttons-row">
+                <button class="btn-primary" id="downloadBtn" disabled>
+                    <i data-lucide="download"></i> Download Numbered PDF
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        © 2026 Jessa Tools · Designed by <span>Jessa Mae & Muwonge Derrick</span>
+    </footer>
+
+    <div class="overlay" id="processingOverlay">
+        <div class="spinner-box">
+            <div class="spinner"></div>
+            <p class="spinner-text">Adding page numbers…</p>
+        </div>
+    </div>
+    <div class="toast" id="toast"></div>
+
+    <!-- Dark mode script (independent) -->
+    <script>
+        (function() {
+            function initLucide() { if (typeof lucide !== 'undefined') lucide.createIcons(); }
+            window.toggleMode = function() {
+                document.body.classList.toggle('dark');
+                const icon = document.getElementById('theme-icon');
+                const isDark = document.body.classList.contains('dark');
+                if (icon) icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+                localStorage.setItem('jessa_theme', isDark ? 'dark' : 'light');
+                initLucide();
+            };
+            const saved = localStorage.getItem('jessa_theme');
+            if (saved === 'dark') {
+                document.body.classList.add('dark');
+                const icon = document.getElementById('theme-icon');
+                if (icon) icon.setAttribute('data-lucide', 'sun');
+            } else if (saved === 'light') {
+                document.body.classList.remove('dark');
+            } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.body.classList.add('dark');
+                const icon = document.getElementById('theme-icon');
+                if (icon) icon.setAttribute('data-lucide', 'sun');
+            }
+            initLucide();
+        })();
+    </script>
+
+    <!-- Main tool logic -->
+    <script>
+        (function() {
+            function initIcons() { if (typeof lucide !== 'undefined') lucide.createIcons(); }
+
+            if (typeof pdfjsLib !== 'undefined') {
+                pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            }
+
+            let pdfBytes = null, pdfFileName = '', totalPages = 0, selectedPosition = 'bottom-center', processedPdfBytes = null;
+            let pdfDocForPreview = null, currentPreviewPage = 1;
+
+            const fileInput = document.getElementById('fileInput');
+            const dropzone = document.getElementById('dropzone');
+            const fileInfo = document.getElementById('fileInfo');
+            const fileNameDisplay = document.getElementById('fileNameDisplay');
+            const pageCountDisplay = document.getElementById('pageCountDisplay');
+            const positionLabel = document.getElementById('positionLabel');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const filenameInput = document.getElementById('filenameInput');
+            const filenameHint = document.getElementById('filenameHint');
+            const processingOverlay = document.getElementById('processingOverlay');
+            const toast = document.getElementById('toast');
+            const numberFormat = document.getElementById('numberFormat');
+            const startNumber = document.getElementById('startNumber');
+            const fontSize = document.getElementById('fontSize');
+            const textColorSelect = document.getElementById('textColorSelect');
+            const customColorContainer = document.getElementById('customColorContainer');
+            const customColorPicker = document.getElementById('customColorPicker');
+            const skipFirstPage = document.getElementById('skipFirstPage');
+            const previewCanvas = document.getElementById('previewCanvas');
+            const previewPlaceholder = document.getElementById('previewPlaceholder');
+            const removeFileBtn = document.getElementById('removeFileBtn');
+            const prevPageBtn = document.getElementById('prevPageBtn');
+            const nextPageBtn = document.getElementById('nextPageBtn');
+            const currentPageLabel = document.getElementById('currentPageLabel');
+            const totalPagesLabel = document.getElementById('totalPagesLabel');
+            const skipStatus = document.getElementById('skipStatus');
+            const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+            const posBtns = document.querySelectorAll('.pos-btn');
+            const positionNames = {
+                'top-left': 'Top Left', 'top-center': 'Top Center', 'top-right': 'Top Right',
+                'bottom-left': 'Bottom Left', 'bottom-center': 'Bottom Center', 'bottom-right': 'Bottom Right'
+            };
+
+            function getSelectedColor() {
+                return textColorSelect.value === 'custom' ? customColorPicker.value : textColorSelect.value;
+            }
+
+            function updateSkipStatus() {
+                skipStatus.textContent = skipFirstPage.checked ? 'on' : 'off';
+            }
+
+            // Upload
+            dropzone.addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
+            fileInput.addEventListener('change', () => { if (fileInput.files.length) handleFile(fileInput.files[0]); });
+            dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.style.borderColor = 'var(--primary)'; });
+            dropzone.addEventListener('dragleave', () => { dropzone.style.borderColor = 'var(--input-border)'; });
+            dropzone.addEventListener('drop', e => {
+                e.preventDefault();
+                dropzone.style.borderColor = 'var(--input-border)';
+                const files = e.dataTransfer.files;
+                if (files.length && files[0].type === 'application/pdf') {
+                    fileInput.files = files;
+                    handleFile(files[0]);
+                } else {
+                    showToast('Please drop a PDF file.', 'error');
+                }
+            });
+
+            async function handleFile(file) {
+                if (!file || (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf'))) {
+                    showToast('Invalid file. Please upload a PDF.', 'error');
+                    return;
+                }
+                dropzone.style.opacity = '0.6';
+                dropzone.style.pointerEvents = 'none';
+                try {
+                    pdfFileName = file.name;
+                    filenameInput.value = '';
+                    filenameHint.textContent = `Default: numbered-${pdfFileName.replace(/\.pdf$/i,'')}.pdf`;
+                    const arrayBuffer = await file.arrayBuffer();
+                    pdfBytes = new Uint8Array(arrayBuffer);
+                    const pdfDoc = await PDFLib.PDFDocument.load(pdfBytes);
+                    totalPages = pdfDoc.getPageCount();
+                    pageCountDisplay.textContent = `(${totalPages} page${totalPages!==1?'s':''})`;
+                    totalPagesLabel.textContent = totalPages;
+                    pdfDocForPreview = null;
+                    if (typeof pdfjsLib !== 'undefined') {
+                        try { pdfDocForPreview = await pdfjsLib.getDocument({ data: arrayBuffer.slice(0) }).promise; } catch(e) {}
+                    }
+                    dropzone.style.display = 'none';
+                    fileInfo.style.display = 'flex';
+                    fileNameDisplay.textContent = file.name;
+                    processedPdfBytes = null;
+                    currentPreviewPage = skipFirstPage.checked ? 2 : 1;
+                    if (currentPreviewPage > totalPages) currentPreviewPage = 1;
+                    updateSkipStatus();
+                    updateDownload();
+                    updatePreview();
+                } catch(err) {
+                    showToast('Failed to read PDF.', 'error');
+                } finally {
+                    dropzone.style.opacity = '1';
+                    dropzone.style.pointerEvents = 'auto';
+                }
+            }
+
+            removeFileBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                pdfBytes = null; pdfFileName = ''; totalPages = 0; processedPdfBytes = null; pdfDocForPreview = null;
+                dropzone.style.display = 'block';
+                fileInfo.style.display = 'none';
+                fileNameDisplay.textContent = '';
+                pageCountDisplay.textContent = '';
+                filenameInput.value = '';
+                filenameHint.textContent = 'Default: numbered-[original-name].pdf';
+                fileInput.value = '';
+                updateDownload();
+                previewCanvas.style.display = 'none';
+                previewPlaceholder.style.display = 'flex';
+                totalPagesLabel.textContent = '0';
+                currentPageLabel.textContent = '1';
+                updateSkipStatus();
+            });
+
+            // Preview
+            async function renderPreviewPage() {
+                if (!pdfDocForPreview || typeof pdfjsLib === 'undefined') {
+                    previewCanvas.style.display = 'none';
+                    previewPlaceholder.style.display = 'flex';
+                    return;
+                }
+                if (currentPreviewPage < 1 || currentPreviewPage > totalPages) {
+                    previewCanvas.style.display = 'none';
+                    previewPlaceholder.style.display = 'flex';
+                    return;
+                }
+                try {
+                    const page = await pdfDocForPreview.getPage(currentPreviewPage);
+                    const viewport = page.getViewport({ scale: 1.5 });
+                    previewCanvas.width = viewport.width;
+                    previewCanvas.height = viewport.height;
+                    previewCanvas.style.display = 'block';
+                    previewPlaceholder.style.display = 'none';
+
+                    const ctx = previewCanvas.getContext('2d');
+                    await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+
+                    const format = numberFormat.value;
+                    const sizePt = parseInt(fontSize.value) || 14;
+                    const startNum = parseInt(startNumber.value) || 1;
+                    const skipFirst = skipFirstPage.checked;
+                    const displayNum = skipFirst ? (startNum + currentPreviewPage - 2) : (startNum + currentPreviewPage - 1);
+                    let text;
+                    if (format === 'page-x') text = `Page ${displayNum}`;
+                    else if (format === 'page-x-of-y') text = `Page ${displayNum} of ${totalPages}`;
+                    else if (format === 'dash-x') text = `- ${displayNum} -`;
+                    else text = `${displayNum}`;
+
+                    const colorHex = getSelectedColor();
+                    const marginRatio = 0.075;
+                    const mx = viewport.width * marginRatio;
+                    const my = viewport.height * marginRatio;
+                    const unscaledViewport = page.getViewport({ scale: 1 });
+                    const scale = viewport.width / unscaledViewport.width;
+                    const fontSizePx = sizePt * scale;
+
+                    ctx.save();
+                    ctx.font = `${fontSizePx}px "Helvetica", "Arial", sans-serif`;
+                    ctx.fillStyle = colorHex;
+                    const textWidth = ctx.measureText(text).width;
+
+                    let x, y;
+                    switch(selectedPosition) {
+                        case 'top-left': x = mx; y = my + fontSizePx * 0.85; break;
+                        case 'top-center': x = viewport.width/2 - textWidth/2; y = my + fontSizePx * 0.85; break;
+                        case 'top-right': x = viewport.width - mx - textWidth; y = my + fontSizePx * 0.85; break;
+                        case 'bottom-left': x = mx; y = viewport.height - my - fontSizePx * 0.15; break;
+                        case 'bottom-center': x = viewport.width/2 - textWidth/2; y = viewport.height - my - fontSizePx * 0.15; break;
+                        case 'bottom-right': x = viewport.width - mx - textWidth; y = viewport.height - my - fontSizePx * 0.15; break;
+                        default: x = viewport.width/2 - textWidth/2; y = viewport.height - my - fontSizePx * 0.15;
+                    }
+                    x = Math.max(2, Math.min(x, viewport.width - textWidth - 2));
+                    y = Math.max(2, Math.min(y, viewport.height - fontSizePx - 2));
+                    ctx.fillText(text, x, y);
+                    ctx.restore();
+
+                    currentPageLabel.textContent = currentPreviewPage;
+                    totalPagesLabel.textContent = totalPages;
+                    prevPageBtn.disabled = currentPreviewPage <= 1;
+                    nextPageBtn.disabled = currentPreviewPage >= totalPages;
+                    updateSkipStatus();
+                } catch(err) {
+                    previewCanvas.style.display = 'none';
+                    previewPlaceholder.style.display = 'flex';
+                }
+            }
+
+            function updatePreview() {
+                if (pdfDocForPreview && typeof pdfjsLib !== 'undefined') renderPreviewPage();
+                else { previewCanvas.style.display = 'none'; previewPlaceholder.style.display = 'flex'; }
+            }
+
+            prevPageBtn.addEventListener('click', () => { if (currentPreviewPage > 1) { currentPreviewPage--; updatePreview(); } });
+            nextPageBtn.addEventListener('click', () => { if (currentPreviewPage < totalPages) { currentPreviewPage++; updatePreview(); } });
+            skipFirstPage.addEventListener('change', () => {
+                if (pdfDocForPreview) { currentPreviewPage = skipFirstPage.checked ? 2 : 1; if (currentPreviewPage > totalPages) currentPreviewPage = 1; }
+                processedPdfBytes = null;
+                updateDownload();
+                updatePreview();
+            });
+
+            posBtns.forEach(btn => btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const pos = btn.dataset.pos;
+                selectedPosition = pos;
+                posBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                positionLabel.textContent = positionNames[pos];
+                processedPdfBytes = null;
+                updateDownload();
+                updatePreview();
+            }));
+
+            textColorSelect.addEventListener('change', () => {
+                customColorContainer.classList.toggle('hidden', textColorSelect.value !== 'custom');
+                processedPdfBytes = null;
+                updateDownload();
+                updatePreview();
+            });
+            customColorPicker.addEventListener('input', () => { processedPdfBytes = null; updateDownload(); updatePreview(); });
+            [numberFormat, startNumber, fontSize].forEach(el => {
+                el.addEventListener('change', () => { processedPdfBytes = null; updateDownload(); updatePreview(); });
+                el.addEventListener('input', () => { processedPdfBytes = null; updateDownload(); updatePreview(); });
+            });
+            filenameInput.addEventListener('input', updateDownload);
+
+            function updateDownload() {
+                downloadBtn.disabled = !(pdfBytes && totalPages > 0);
+                downloadBtn.innerHTML = pdfBytes ? '<i data-lucide="download"></i> Download Numbered PDF' : '<i data-lucide="file-warning"></i> Upload a PDF first';
+                initIcons();
+            }
+
+            // Fullscreen with proper toggle
+            function toggleFullscreen() {
+                if (!previewCanvas.style.display || previewCanvas.style.display === 'none') return;
+                if (document.fullscreenElement) {
+                    document.exitFullscreen();
+                } else {
+                    if (previewCanvas.requestFullscreen) {
+                        previewCanvas.requestFullscreen();
+                    }
+                }
+            }
+
+            fullscreenBtn.addEventListener('click', toggleFullscreen);
+
+            function updateFullscreenIcon() {
+                const icon = fullscreenBtn.querySelector('i');
+                if (icon) {
+                    icon.setAttribute('data-lucide', document.fullscreenElement ? 'minimize' : 'maximize');
+                    initIcons();
+                }
+            }
+            document.addEventListener('fullscreenchange', updateFullscreenIcon);
+
+            // PDF processing
+            async function processPDF() {
+                if (!pdfBytes) throw new Error('No PDF');
+                if (processedPdfBytes) return processedPdfBytes;
+                const pdfDoc = await PDFLib.PDFDocument.load(pdfBytes);
+                const pages = pdfDoc.getPages();
+                const font = await pdfDoc.embedFont(PDFLib.StandardFonts.Helvetica);
+                const size = parseInt(fontSize.value) || 14;
+                const startNum = parseInt(startNumber.value) || 1;
+                const format = numberFormat.value;
+                const skipFirst = skipFirstPage.checked;
+                const colorHex = getSelectedColor();
+                const r = parseInt(colorHex.slice(1,3),16)/255,
+                      g = parseInt(colorHex.slice(3,5),16)/255,
+                      b = parseInt(colorHex.slice(5,7),16)/255;
+                const color = PDFLib.rgb(r,g,b);
+                const total = pages.length;
+                const margin = 0.075;
+
+                for (let i=0; i<total; i++) {
+                    if (skipFirst && i===0) continue;
+                    const page = pages[i];
+                    const { width, height } = page.getSize();
+                    const displayNum = skipFirst ? (startNum + i -1) : (startNum + i);
+                    let text;
+                    if (format === 'page-x') text = `Page ${displayNum}`;
+                    else if (format === 'page-x-of-y') text = `Page ${displayNum} of ${total}`;
+                    else if (format === 'dash-x') text = `- ${displayNum} -`;
+                    else text = `${displayNum}`;
+
+                    const textWidth = font.widthOfTextAtSize(text, size);
+                    const mx = width * margin, my = height * margin;
+                    let x,y;
+                    switch(selectedPosition) {
+                        case 'top-left': x=mx; y=height-my-size; break;
+                        case 'top-center': x=width/2 - textWidth/2; y=height-my-size; break;
+                        case 'top-right': x=width-mx-textWidth; y=height-my-size; break;
+                        case 'bottom-left': x=mx; y=my; break;
+                        case 'bottom-right': x=width-mx-textWidth; y=my; break;
+                        default: x=width/2 - textWidth/2; y=my;
+                    }
+                    x = Math.max(2, Math.min(x, width-textWidth-2));
+                    y = Math.max(2, Math.min(y, height-size-2));
+                    page.drawText(text, {x,y,size,font,color});
+                }
+                processedPdfBytes = await pdfDoc.save();
+                return processedPdfBytes;
+            }
+
+            downloadBtn.addEventListener('click', async () => {
+                if (!pdfBytes) return;
+                processingOverlay.classList.add('active');
+                downloadBtn.disabled = true;
+                try {
+                    const bytes = await processPDF();
+                    let name = filenameInput.value.trim();
+                    if (!name) name = pdfFileName.replace(/\.pdf$/i,'') + '-numbered.pdf';
+                    else if (!name.toLowerCase().endsWith('.pdf')) name += '.pdf';
+                    name = name.replace(/[^a-zA-Z0-9_\-\.\s\(\)]/g,'_');
+                    const blob = new Blob([bytes],{type:'application/pdf'});
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url; a.download = name;
+                    document.body.appendChild(a); a.click(); a.remove();
+                    URL.revokeObjectURL(url);
+                    showToast(`✅ Saved as "${name}"`,'success');
+                } catch(e) {
+                    showToast('❌ Processing failed.','error');
+                } finally {
+                    processingOverlay.classList.remove('active');
+                    updateDownload();
+                }
+            });
+
+            function showToast(msg, type) {
+                toast.textContent = msg;
+                toast.className = 'toast '+(type||'')+' show';
+                setTimeout(() => toast.classList.remove('show'), 2600);
+            }
+
+            document.addEventListener('keydown', e => {
+                if ((e.ctrlKey||e.metaKey) && e.key==='Enter' && !downloadBtn.disabled) downloadBtn.click();
+            });
+
+            initIcons();
+            updateDownload();
+            updateSkipStatus();
+        })();
+    </script>
+</body>
+</html>

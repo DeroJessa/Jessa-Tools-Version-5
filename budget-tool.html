@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Budget Planner · Jessa Tools</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  transition: background 0.3s ease, color 0.2s ease;
+  line-height: 1.5;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+:root {
+  --primary: #22c55e;
+  --primary-soft: #4ade80;
+  --primary-glow: rgba(34, 197, 94, 0.15);
+  --primary-dark: #16a34a;
+  --danger: #ef4444;
+  --danger-bg: #fef2f2;
+  --bg: #ffffff;
+  --text: #0a0c12;
+  --text-muted: #4b5563;
+  --card: #ffffff;
+  --card-border: rgba(0,0,0,0.05);
+  --card-shadow: 0 20px 35px -12px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.02);
+  --icon-bg: #f0fdf4;
+  --input-border: #e2e8f0;
+  --input-focus: #22c55e;
+  --navbar-bg: rgba(255,255,255,0.85);
+  --stat-card-bg: #f9fafb;
+}
+
+body.dark {
+  --bg: #0f172a;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --card: #1e293b;
+  --card-border: #334155;
+  --card-shadow: 0 20px 35px -12px rgba(0,0,0,0.4);
+  --icon-bg: #14532d;
+  --input-border: #334155;
+  --input-focus: #4ade80;
+  --navbar-bg: rgba(15,23,42,0.9);
+  --danger-bg: #7f1d1d;
+  --stat-card-bg: #1e293b;
+}
+
+.navbar {
+  position: sticky;
+  top: 0;
+  backdrop-filter: blur(16px);
+  background: var(--navbar-bg);
+  border-bottom: 1px solid var(--card-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 8%;
+  z-index: 100;
+}
+
+.logo {
+  font-size: 1.7rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--primary);
+}
+
+.toggle {
+  background: var(--card);
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 40px;
+  cursor: pointer;
+  border: 1px solid var(--card-border);
+  transition: 0.25s;
+}
+.toggle:hover {
+  background: var(--icon-bg);
+  border-color: var(--primary);
+  transform: scale(0.96);
+}
+
+.container {
+  max-width: 650px;
+  margin: 40px auto;
+  padding: 0 20px;
+  width: 100%;
+}
+
+.tool-header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+.tool-header h1 {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--primary);
+  margin-bottom: 8px;
+}
+.tool-header p {
+  color: var(--text-muted);
+  font-size: 1rem;
+}
+
+.main-card {
+  background: var(--card);
+  border-radius: 32px;
+  border: 2px solid var(--primary);
+  padding: 32px 28px;
+  box-shadow: var(--card-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Meta row */
+.meta-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.meta-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.meta-field label {
+  font-weight: 600;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+.meta-field input {
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: 2px solid var(--input-border);
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.meta-field input:focus {
+  border-color: var(--primary);
+}
+
+/* Stat cards row */
+.stats-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 14px;
+}
+
+.stat-card {
+  background: var(--stat-card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  padding: 20px 16px;
+  text-align: center;
+  transition: all 0.2s;
+}
+.stat-card.income-card {
+  border-color: rgba(34, 197, 94, 0.3);
+  background: var(--icon-bg);
+}
+.stat-card.expense-card {
+  border-color: rgba(239, 68, 68, 0.2);
+  background: var(--danger-bg);
+}
+.stat-card.balance-card {
+  border-color: var(--input-border);
+}
+.stat-card .stat-icon {
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: center;
+}
+.stat-card .stat-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.stat-card .stat-value {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--text);
+  word-break: break-all;
+}
+.stat-card.income-card .stat-value { color: var(--primary); }
+.stat-card.expense-card .stat-value { color: var(--danger); }
+.stat-card.balance-card .stat-value.positive { color: var(--primary); }
+.stat-card.balance-card .stat-value.negative { color: var(--danger); }
+
+/* Income section */
+.income-section { display: flex; flex-direction: column; gap: 12px; }
+.income-label { font-weight: 600; display: flex; align-items: center; gap: 8px; color: var(--text); }
+.income-input-wrap { display: flex; gap: 12px; align-items: center; }
+.income-input {
+  flex: 1; padding: 14px 18px; border-radius: 16px;
+  border: 2px solid var(--input-border); background: var(--bg);
+  color: var(--text); font-weight: 600; font-size: 1.1rem; outline: none;
+}
+.income-input:focus { border-color: var(--primary); }
+
+/* Expense list */
+.expense-header {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
+}
+.expense-header h3 { font-weight: 700; display: flex; align-items: center; gap: 8px; color: var(--text); }
+.add-expense-btn {
+  background: var(--primary); color: white; border: none; padding: 8px 16px;
+  border-radius: 30px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px;
+}
+.add-expense-btn:hover { background: var(--primary-dark); }
+
+.expense-list { display: flex; flex-direction: column; gap: 10px; }
+
+.expense-item {
+  display: flex; align-items: center; gap: 12px; background: var(--bg);
+  border: 1px solid var(--input-border); border-radius: 16px; padding: 12px 16px;
+}
+.expense-item input {
+  border: none; background: transparent; font-size: 0.95rem; font-weight: 500; outline: none;
+  color: var(--text); width: 100%; font-family: inherit;
+}
+.expense-item input.expense-name { flex: 2; }
+.expense-item input.expense-amount { flex: 1; text-align: right; }
+.expense-item input.expense-amount::placeholder { color: var(--text-muted); }
+.delete-expense {
+  background: none; border: none; color: var(--danger); cursor: pointer; display: flex;
+  align-items: center; padding: 4px;
+}
+.delete-expense:hover { transform: scale(1.1); }
+
+/* Buttons row */
+.buttons-row {
+  display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: white; padding: 10px 24px; border-radius: 40px; font-weight: 600; border: none;
+  cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.2s;
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 18px var(--primary-glow); }
+.btn-reset {
+  background: none; border: 1px solid var(--card-border); color: var(--text-muted);
+  padding: 10px 24px; border-radius: 40px; cursor: pointer; transition: 0.2s; display: flex;
+  align-items: center; gap: 6px;
+}
+.btn-reset:hover { background: var(--card-border); color: var(--text); }
+
+.footer {
+  text-align: center; margin-top: auto; padding: 24px; font-size: 0.8rem;
+  color: var(--text-muted); border-top: 1px var(--card-border) solid;
+}
+.footer span { color: var(--primary); font-weight: 600; }
+
+@media (max-width: 550px) {
+  .navbar { padding: 12px 5%; }
+  .logo { font-size: 1.4rem; gap: 6px; }
+  .container { margin: 24px auto; }
+  .tool-header h1 { font-size: 1.8rem; }
+  .main-card { padding: 24px 18px; border-radius: 28px; }
+  .stats-row { grid-template-columns: 1fr; gap: 10px; }
+  .stat-card .stat-value { font-size: 1.3rem; }
+}
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="logo"><i data-lucide="layout-template"></i> Jessa Tools</div>
+  <div class="toggle" onclick="toggleMode()"><i data-lucide="moon" id="theme-icon"></i></div>
+</nav>
+
+<main class="container">
+  <div class="tool-header">
+    <h1>Budget Planner</h1>
+    <p>Track your income and expenses in any currency · Download as PDF</p >
+  </div>
+    <div class="main-card">
+    <!-- Date and Currency -->
+    <div class="meta-row">
+      <div class="meta-field">
+        <label for="budgetDate"><i data-lucide="calendar"></i> Budget Period</label>
+        <input type="month" id="budgetDate">
+      </div>
+      <div class="meta-field">
+        <label for="currencyInput"><i data-lucide="banknote"></i> Currency</label>
+        <input type="text" id="currencyInput" placeholder="e.g. $, €, KES, UGX" value="" maxlength="10">
+      </div>
+    </div>
+
+    <!-- Stats cards -->
+    <div class="stats-row">
+      <div class="stat-card income-card">
+        <div class="stat-icon"><i data-lucide="arrow-down-circle" style="color: var(--primary); width: 28px; height: 28px;"></i></div>
+        <div class="stat-label">Income</div>
+        <div class="stat-value" id="totalIncome">0.00</div>
+      </div>
+      <div class="stat-card expense-card">
+        <div class="stat-icon"><i data-lucide="arrow-up-circle" style="color: var(--danger); width: 28px; height: 28px;"></i></div>
+        <div class="stat-label">Expenses</div>
+        <div class="stat-value" id="totalExpenses">0.00</div>
+      </div>
+      <div class="stat-card balance-card">
+        <div class="stat-icon"><i data-lucide="scale" style="color: var(--text-muted); width: 28px; height: 28px;"></i></div>
+        <div class="stat-label">Balance</div>
+        <div class="stat-value positive" id="balance">0.00</div>
+      </div>
+    </div>
+
+    <!-- Income -->
+    <div class="income-section">
+      <label class="income-label" for="incomeInput"><i data-lucide="calendar"></i> Monthly Income</label>
+      <div class="income-input-wrap">
+        <input type="number" id="incomeInput" class="income-input" placeholder="0.00" step="0.01" min="0">
+      </div>
+    </div>
+
+    <!-- Expenses -->
+    <div class="expense-header">
+      <h3><i data-lucide="shopping-cart"></i> Expenses</h3>
+      <button class="add-expense-btn" id="addExpenseBtn"><i data-lucide="plus"></i> Add</button>
+    </div>
+    <div id="expenseList" class="expense-list"></div>
+
+    <!-- Action Buttons -->
+    <div class="buttons-row">
+      <button class="btn-primary" id="downloadPdfBtn"><i data-lucide="download"></i> Download PDF</button>
+      <button class="btn-reset" id="resetBtn"><i data-lucide="trash-2"></i> Reset All</button>
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  © 2026 Jessa Tools · Designed by <span>Jessa Mae & Muwonge Derrick</span>
+</footer>
+
+<script>
+(function() {
+  function initIcons() { if (typeof lucide !== 'undefined') lucide.createIcons(); }
+  window.toggleMode = function() {
+    document.body.classList.toggle('dark');
+    const icon = document.getElementById('theme-icon');
+    const isDark = document.body.classList.contains('dark');
+    icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+    localStorage.setItem('jessa_theme', isDark ? 'dark' : 'light');
+    initIcons();
+  };
+  const savedTheme = localStorage.getItem('jessa_theme');
+  if (savedTheme === 'dark') {
+    document.body.classList.add('dark');
+    document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+  } else if (savedTheme === 'light') {
+    document.body.classList.remove('dark');
+  } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    document.body.classList.add('dark');
+    document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+  }
+
+  const incomeInput = document.getElementById('incomeInput');
+  const expenseListEl = document.getElementById('expenseList');
+  const addExpenseBtn = document.getElementById('addExpenseBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const totalIncomeEl = document.getElementById('totalIncome');
+  const totalExpensesEl = document.getElementById('totalExpenses');
+  const balanceEl = document.getElementById('balance');
+  const currencyInput = document.getElementById('currencyInput');
+  const budgetDateInput = document.getElementById('budgetDate');
+  const downloadPdfBtn = document.getElementById('downloadPdfBtn');
+
+  let expenses = [];
+
+  function getCurrency() {
+    return currencyInput.value.trim() || '';
+  }
+
+  function formatMoney(amount) {
+    const curr = getCurrency();
+    return curr ? `${curr}${amount.toFixed(2)}` : amount.toFixed(2);
+  }
+
+  function formatMoneyPlain(amount) {
+    return amount.toFixed(2);
+  }
+
+  function createExpenseItem(expense, index) {
+    const item = document.createElement('div');
+    item.className = 'expense-item';
+    item.innerHTML = `
+      <input type="text" class="expense-name" placeholder="Expense name" value="${escapeHtml(expense.name)}" data-index="${index}">
+      <input type="number" class="expense-amount" placeholder="0.00" step="0.01" min="0" value="${expense.amount || ''}" data-index="${index}">
+      <button class="delete-expense" data-index="${index}"><i data-lucide="trash-2"></i></button>
+    `;
+    return item;
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function renderExpenses() {
+    expenseListEl.innerHTML = '';
+    expenses.forEach((exp, idx) => {
+      const el = createExpenseItem(exp, idx);
+      expenseListEl.appendChild(el);
+      const nameInput = el.querySelector('.expense-name');
+      const amountInput = el.querySelector('.expense-amount');
+      const deleteBtn = el.querySelector('.delete-expense');
+      nameInput.addEventListener('input', (e) => updateExpense(idx, 'name', e.target.value));
+      amountInput.addEventListener('input', (e) => updateExpense(idx, 'amount', parseFloat(e.target.value) || 0));
+      deleteBtn.addEventListener('click', () => removeExpense(idx));
+    });
+    updateStats();
+    initIcons();
+  }
+
+  function updateExpense(index, field, value) {
+    if (expenses[index]) {
+      expenses[index][field] = value;
+      updateStats();
+    }
+  }
+
+  function removeExpense(index) {
+    expenses.splice(index, 1);
+    renderExpenses();
+  }
+
+  function addExpense() {
+    expenses.push({ name: '', amount: 0 });
+    renderExpenses();
+  }
+
+  function calculateTotals() {
+    const income = parseFloat(incomeInput.value) || 0;
+    const totalExp = expenses.reduce((sum, exp) => sum + (exp.amount || 0), 0);
+    const balance = income - totalExp;
+    return { income, totalExp, balance };
+  }
+
+  function updateStats() {
+    const { income, totalExp, balance } = calculateTotals();
+    totalIncomeEl.textContent = formatMoney(income);
+    totalExpensesEl.textContent = formatMoney(totalExp);
+    balanceEl.textContent = formatMoney(balance);
+    if (balance >= 0) {
+      balanceEl.className = 'stat-value positive';
+    } else {
+      balanceEl.className = 'stat-value negative';
+    }
+  }
+
+  function resetAll() {
+    incomeInput.value = '';
+    expenses = [];
+    renderExpenses();
+  }
+
+  // PDF Generation
+  function downloadPDF() {
+    const { income, totalExp, balance } = calculateTotals();
+    const currency = getCurrency() || ' ';
+    const dateValue = budgetDateInput.value || 'Not specified';
+
+    // Create a new jsPDF instance (portrait, mm, a4)
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const margin = 20;
+    let y = 20;
+
+    // Title
+    doc.setFontSize(22);
+    doc.setTextColor(34, 197, 94); // primary green
+    doc.text("Budget Report", margin, y);
+    y += 12;
+
+    // Date and currency
+    doc.setFontSize(11);
+    doc.setTextColor(100);
+    doc.text(`Period: ${dateValue}`, margin, y);
+    doc.text(`Currency: ${currency}`, margin + 80, y);
+    y += 10;
+
+    // Divider line
+    doc.setDrawColor(34, 197, 94);
+    doc.setLineWidth(0.5);
+    doc.line(margin, y, pageWidth - margin, y);
+    y += 8;
+
+    // Summary cards
+    doc.setFontSize(14);
+    doc.setTextColor(0);
+    doc.text("Summary", margin, y);
+    y += 8;
+    doc.setFontSize(12);
+    doc.text(`Income:   ${currency}${income.toFixed(2)}`, margin + 4, y);
+    y += 7;
+    doc.text(`Expenses: ${currency}${totalExp.toFixed(2)}`, margin + 4, y);
+    y += 7;
+    doc.text(`Balance:  ${currency}${balance.toFixed(2)}`, margin + 4, y);
+    y += 10;
+
+    // Expense table
+    if (expenses.length > 0) {
+      doc.setFontSize(14);
+      doc.text("Expenses Breakdown", margin, y);
+      y += 8;
+      const tableData = expenses.map((exp, i) => [
+        i + 1,
+        exp.name || '(no name)',
+        `${currency}${(exp.amount || 0).toFixed(2)}`
+      ]);
+      doc.autoTable({
+        startY: y,
+        head: [['#', 'Expense', 'Amount']],
+        body: tableData,
+        margin: { left: margin },
+        theme: 'grid',
+        headStyles: { fillColor: [34, 197, 94], textColor: 255 },
+        styles: { fontSize: 10 },
+      });
+    }
+
+    // Footer
+    const finalY = doc.lastAutoTable ? doc.lastAutoTable.finalY + 15 : y + 10;
+    doc.setFontSize(9);
+    doc.setTextColor(150);
+    doc.text('Generated by Jessa Tools · Budget Planner', margin, finalY);
+
+    // Save
+    const fileName = dateValue ? `Budget_${dateValue}` : 'Budget_Report';
+    doc.save(`${fileName}.pdf`);
+  }
+
+  // Event listeners
+  currencyInput.addEventListener('input', updateStats);
+  incomeInput.addEventListener('input', updateStats);
+  addExpenseBtn.addEventListener('click', addExpense);
+  resetBtn.addEventListener('click', resetAll);
+  downloadPdfBtn.addEventListener('click', downloadPDF);
+
+  // Start with one expense row
+  addExpense();
+  initIcons();
+})();
+</script>
+</body>
+</html>

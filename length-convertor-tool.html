@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Length Converter · Jessa Tools</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  transition: background 0.3s ease, color 0.2s ease;
+  line-height: 1.5;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+:root {
+  --primary: #22c55e;
+  --primary-soft: #4ade80;
+  --primary-glow: rgba(34, 197, 94, 0.15);
+  --primary-dark: #16a34a;
+  --bg: #ffffff;
+  --text: #0a0c12;
+  --text-muted: #4b5563;
+  --card: #ffffff;
+  --card-border: rgba(0,0,0,0.05);
+  --card-shadow: 0 20px 35px -12px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.02);
+  --icon-bg: #f0fdf4;
+  --input-border: #e2e8f0;
+  --input-focus: #22c55e;
+  --navbar-bg: rgba(255,255,255,0.85);
+  --swap-hover: #dcfce7;
+  --divider: #e2e8f0;
+}
+
+body.dark {
+  --bg: #0f172a;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --card: #1e293b;
+  --card-border: #334155;
+  --card-shadow: 0 20px 35px -12px rgba(0,0,0,0.4);
+  --icon-bg: #14532d;
+  --input-border: #334155;
+  --input-focus: #4ade80;
+  --navbar-bg: rgba(15,23,42,0.9);
+  --swap-hover: #14532d;
+  --divider: #334155;
+}
+
+.navbar {
+  position: sticky;
+  top: 0;
+  backdrop-filter: blur(16px);
+  background: var(--navbar-bg);
+  border-bottom: 1px solid var(--card-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 8%;
+  z-index: 100;
+}
+
+.logo {
+  font-size: 1.7rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--primary);
+}
+
+.toggle {
+  background: var(--card);
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 40px;
+  cursor: pointer;
+  border: 1px solid var(--card-border);
+  transition: 0.25s;
+}
+.toggle:hover {
+  background: var(--icon-bg);
+  border-color: var(--primary);
+  transform: scale(0.96);
+}
+
+.container {
+  max-width: 600px;
+  margin: 40px auto;
+  padding: 0 20px;
+  width: 100%;
+}
+
+.tool-header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+.tool-header h1 {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--primary);
+  margin-bottom: 8px;
+}
+.tool-header p {
+  color: var(--text-muted);
+  font-size: 1rem;
+}
+
+.main-card {
+  background: var(--card);
+  border-radius: 32px;
+  border: 2px solid var(--primary);
+  padding: 32px 28px;
+  box-shadow: var(--card-shadow);
+}
+
+.converter {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.unit-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--bg);
+  border: 2px solid var(--input-border);
+  border-radius: 20px;
+  padding: 18px 20px;
+  transition: border-color 0.2s;
+}
+.unit-row:focus-within {
+  border-color: var(--input-focus);
+}
+.unit-row.from {
+  border-color: var(--primary-soft);
+}
+.unit-row.from:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px var(--primary-glow);
+}
+
+.input-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+input.unit-input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-size: 1.7rem;
+  font-weight: 700;
+  color: var(--text);
+  font-family: inherit;
+  outline: none;
+  padding: 0;
+}
+input.unit-input::placeholder {
+  color: #cbd5e1;
+}
+input.unit-input:read-only {
+  cursor: default;
+  opacity: 0.9;
+}
+
+.unit-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-top: 4px;
+}
+
+select.unit-select {
+  padding: 12px 36px 12px 16px;
+  border-radius: 14px;
+  border: 2px solid var(--input-border);
+  background: var(--card);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  font-family: inherit;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  min-width: 150px;
+  transition: border-color 0.2s;
+}
+select.unit-select:hover {
+  border-color: var(--primary-soft);
+}
+select.unit-select:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.swap-btn {
+  align-self: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2px solid var(--card-border);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.25s ease;
+  color: var(--primary);
+}
+.swap-btn:hover {
+  background: var(--swap-hover);
+  border-color: var(--primary);
+  transform: rotate(180deg);
+  box-shadow: 0 4px 16px var(--primary-glow);
+}
+.swap-btn:active {
+  transform: rotate(180deg) scale(0.9);
+}
+
+.formula-text {
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+.formula-text span {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.footer {
+  text-align: center;
+  margin-top: auto;
+  padding: 24px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  border-top: 1px solid var(--card-border);
+}
+.footer span {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+@media (max-width: 500px) {
+  .navbar {
+    padding: 12px 5%;
+  }
+  .logo {
+    font-size: 1.4rem;
+    gap: 6px;
+  }
+  .container {
+    margin: 24px auto;
+  }
+  .tool-header h1 {
+    font-size: 1.8rem;
+  }
+  .main-card {
+    padding: 24px 18px;
+    border-radius: 28px;
+  }
+  .unit-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 14px;
+  }
+  select.unit-select {
+    min-width: auto;
+    width: 100%;
+  }
+  input.unit-input {
+    font-size: 1.5rem;
+  }
+}
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="logo"><i data-lucide="layout-template"></i> Jessa Tools</div>
+  <div class="toggle" onclick="toggleMode()"><i data-lucide="moon" id="theme-icon"></i></div>
+</nav>
+
+<main class="container">
+  <div class="tool-header">
+    <h1>Length Converter</h1>
+    <p>Convert between meters, feet, inches & more</p >
+  </div>
+
+  <div class="main-card">
+    <div class="converter">
+      <div class="unit-row from">
+        <div class="input-wrap">
+          <input type="number" class="unit-input" id="fromInput" placeholder="Enter value" value="1" step="any">
+          <div class="unit-label" id="fromUnitLabel">Meters</div>
+        </div>
+        <select class="unit-select" id="fromSelect"></select>
+      </div>
+
+      <button class="swap-btn" id="swapBtn" title="Swap units">
+        <i data-lucide="arrow-up-down" width="22" height="22"></i>
+      </button>
+
+      <div class="unit-row">
+        <div class="input-wrap">
+          <input type="text" class="unit-input" id="toInput" placeholder="Result" readonly>
+          <div class="unit-label" id="toUnitLabel">Feet</div>
+        </div>
+        <select class="unit-select" id="toSelect"></select>
+      </div>
+
+      <p class="formula-text" id="formula">1 m = <span>3.28084</span> ft</p >
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  © 2026 Jessa Tools · Designed by <span>Jessa Mae & Muwonge Derrick</span>
+</footer>
+
+<script>
+(function() {
+  const units = [
+    { value: 'meter', label: 'Meters (m)', factor: 1 },
+    { value: 'kilometer', label: 'Kilometers (km)', factor: 1000 },
+    { value: 'centimeter', label: 'Centimeters (cm)', factor: 0.01 },
+    { value: 'millimeter', label: 'Millimeters (mm)', factor: 0.001 },
+    { value: 'mile', label: 'Miles (mi)', factor: 1609.344 },
+    { value: 'yard', label: 'Yards (yd)', factor: 0.9144 },
+    { value: 'foot', label: 'Feet (ft)', factor: 0.3048 },
+    { value: 'inch', label: 'Inches (in)', factor: 0.0254 }
+  ];
+
+  const fromInput = document.getElementById('fromInput');
+  const toInput = document.getElementById('toInput');
+  const fromSelect = document.getElementById('fromSelect');
+  const toSelect = document.getElementById('toSelect');
+  const fromUnitLabel = document.getElementById('fromUnitLabel');
+  const toUnitLabel = document.getElementById('toUnitLabel');
+  const formulaEl = document.getElementById('formula');
+  const swapBtn = document.getElementById('swapBtn');
+
+  function populateSelects() {
+    fromSelect.innerHTML = units.map(u => `<option value="${u.value}">${u.label}</option>`).join('');
+    toSelect.innerHTML = units.map(u => `<option value="${u.value}">${u.label}</option>`).join('');
+    fromSelect.value = 'meter';
+    toSelect.value = 'foot';
+  }
+
+  function getUnit(val) {
+    return units.find(u => u.value === val);
+  }
+
+  function updateLabels() {
+    fromUnitLabel.textContent = getUnit(fromSelect.value).label;
+    toUnitLabel.textContent = getUnit(toSelect.value).label;
+  }
+
+  function convert(value, from, to) {
+    const fromFactor = getUnit(from).factor;
+    const toFactor = getUnit(to).factor;
+    return (value * fromFactor) / toFactor;
+  }
+
+  function formatNumber(num) {
+    if (num === 0) return '0';
+    if (Math.abs(num) < 1e-10) return num.toExponential(6);
+    return parseFloat(num.toPrecision(10)).toString();
+  }
+
+  function performConversion() {
+    const val = parseFloat(fromInput.value);
+    if (isNaN(val) || fromInput.value.trim() === '') {
+      toInput.value = '';
+      formulaEl.innerHTML = 'Enter a value to convert';
+      return;
+    }
+    const from = fromSelect.value;
+    const to = toSelect.value;
+    const result = convert(val, from, to);
+    toInput.value = formatNumber(result);
+
+    const oneToX = convert(1, from, to);
+    const fromShort = getUnit(from).label.match(/\(([^)]+)\)/)[1];
+    const toShort = getUnit(to).label.match(/\(([^)]+)\)/)[1];
+    formulaEl.innerHTML = `1 ${fromShort} = <span>${formatNumber(oneToX)}</span> ${toShort}`;
+  }
+
+  function swapUnits() {
+    const temp = fromSelect.value;
+    fromSelect.value = toSelect.value;
+    toSelect.value = temp;
+    updateLabels();
+    // keep the numeric input value, recalculate
+    performConversion();
+    // animate swap button
+    swapBtn.style.transform = 'rotate(180deg)';
+    setTimeout(() => { swapBtn.style.transform = ''; }, 300);
+  }
+
+  // Events
+  fromInput.addEventListener('input', performConversion);
+  fromSelect.addEventListener('change', () => { updateLabels(); performConversion(); });
+  toSelect.addEventListener('change', () => { updateLabels(); performConversion(); });
+  swapBtn.addEventListener('click', swapUnits);
+
+  // Dark mode
+  function initIcons() { if (typeof lucide !== 'undefined') lucide.createIcons(); }
+  window.toggleMode = function() {
+    document.body.classList.toggle('dark');
+    const icon = document.getElementById('theme-icon');
+    const isDark = document.body.classList.contains('dark');
+    icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+    localStorage.setItem('jessa_theme', isDark ? 'dark' : 'light');
+    initIcons();
+  };
+
+  const saved = localStorage.getItem('jessa_theme');
+  if (saved === 'dark') {
+    document.body.classList.add('dark');
+    document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+  } else if (saved === 'light') {
+    document.body.classList.remove('dark');
+  } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    document.body.classList.add('dark');
+    document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+  }
+
+  // Init
+  populateSelects();
+  updateLabels();
+  performConversion();
+  initIcons();
+})();
+</script>
+</body>
+</html>

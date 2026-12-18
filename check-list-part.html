@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Jessa Tools | Check List</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<style>
+:root {
+  --primary: #22c55e;
+  --primary-glow: rgba(34, 197, 94, 0.15);
+  --bg: #f8fafc;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --card: #ffffff;
+  --card-border: #e2e8f0;
+  --card-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+  --nav-bg: rgba(255, 255, 255, 0.8);
+  --input-bg: #ffffff;
+}
+
+body.dark {
+  --bg: #0f172a;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --card: #1e293b;
+  --card-border: #334155;
+  --card-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+  --nav-bg: rgba(15, 23, 42, 0.8);
+  --input-bg: #1e293b;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  transition: background 0.4s cubic-bezier(0.4, 0, 0.2, 1), color 0.3s ease;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* Navbar */
+.navbar {
+  position: sticky;
+  top: 0;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background: var(--nav-bg);
+  border-bottom: 1px solid var(--card-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 8%;
+  z-index: 1000;
+}
+
+.logo {
+  font-size: 1.5rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--primary);
+}
+
+.toggle {
+  background: var(--card);
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  cursor: pointer;
+  border: 1px solid var(--card-border);
+  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.toggle:hover {
+  transform: scale(1.1) rotate(15deg);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+/* Hero */
+.hero {
+  text-align: center;
+  padding: 80px 24px 20px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.hero h1 {
+  font-size: clamp(2.5rem, 5vw, 3.5rem);
+  font-weight: 800;
+  margin-bottom: 16px;
+  letter-spacing: -0.03em;
+}
+
+.hero h1 span { color: var(--primary); }
+
+/* Search Bar - Modern Green Rounding & Glow */
+.search-wrapper {
+  max-width: 540px;
+  margin: 40px auto;
+  position: relative;
+}
+
+.search-container input {
+  width: 100%;
+  padding: 18px 28px;
+  padding-right: 55px;
+  border-radius: 100px;
+  border: 2px solid var(--primary);
+  background: var(--input-bg);
+  color: var(--text);
+  font-size: 1.05rem;
+  outline: none;
+  transition: all 0.3s ease;
+  box-shadow: 0 8px 20px var(--primary-glow);
+}
+
+.search-container input:focus {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 25px var(--primary-glow);
+}
+
+.clear-search {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--card-border);
+  border: none;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text-muted);
+  opacity: 0;
+  visibility: hidden;
+  transition: 0.2s ease;
+}
+
+.clear-search.visible { opacity: 1; visibility: visible; }
+
+.tools-counter {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--primary);
+  background: var(--primary-glow);
+  padding: 8px 20px;
+  border-radius: 50px;
+  display: inline-block;
+}
+
+/* Tools Grid with Animations */
+.tools {
+  padding: 40px 8% 100px;
+  display: grid;
+  gap: 30px;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  max-width: 1300px;
+  margin: 0 auto;
+}
+
+.tool-link { text-decoration: none; color: inherit; display: block; }
+
+.tool-card {
+  background: var(--card);
+  padding: 40px 30px;
+  border-radius: 24px;
+  border: 1px solid var(--card-border);
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  height: 100%;
+  box-shadow: var(--card-shadow);
+}
+
+.tool-card:hover {
+  transform: translateY(-12px);
+  border-color: var(--primary);
+  box-shadow: 0 25px 40px -15px rgba(34, 197, 94, 0.2);
+}
+
+.icon-wrapper {
+  background: var(--primary-glow);
+  width: 60px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18px;
+  margin-bottom: 24px;
+  color: var(--primary);
+  transition: all 0.4s ease;
+}
+
+.tool-card:hover .icon-wrapper {
+  background: var(--primary);
+  color: white;
+  transform: scale(1.15) rotate(-8deg);
+}
+
+.tool-card h3 { font-size: 1.4rem; font-weight: 700; margin-bottom: 10px; }
+.tool-card p { font-size: 0.95rem; color: var(--text-muted); line-height: 1.5; }
+
+.footer {
+  text-align: center;
+  padding: 60px;
+  border-top: 1px solid var(--card-border);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.footer span { color: var(--primary); font-weight: 600; }
+
+@media (max-width: 768px) {
+  .hero h1 { font-size: 2.2rem; }
+  .tools { grid-template-columns: 1fr; padding: 20px 5%; }
+}
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="logo"><i data-lucide="layout-template"></i> Jessa Tools</div>
+  <div class="toggle" onclick="toggleMode()"><i data-lucide="moon" id="theme-icon"></i></div>
+</nav>
+
+<header class="hero">
+  <h1>CHECK LIST <span> TOOLS</span></h1>
+  <p>"Digital life simplified," Paspas ug yano.</p >
+  
+  <div class="search-wrapper">
+    <div class="search-container">
+      <input type="text" id="toolSearch" placeholder="Search PDF tools ...">
+      <button class="clear-search" id="clearSearchBtn"><i data-lucide="x"></i></button>
+    </div>
+  </div>
+  <div id="toolsCounter" class="tools-counter">✨ 2 categories available</div>
+</header>
+
+<main class="tools" id="toolsGrid">
+  <a href="check-list=template-tool.html" class="tool-link">
+    <div class="tool-card">
+      <div class="icon-wrapper"><i data-lucide="check-square"></i></div>
+      <h3>Check List Template</h3>
+      <p>Make a list template, choose paper size, line colour, download ,print then write and tick with a pen.</p >
+    </div>
+  </a >
+
+
+<a href=" offline-check-list-tool.html" class="tool-link">
+    <div class="tool-card">
+      <div class="icon-wrapper"><i data-lucide="check-circle"></i></div>
+      <h3>Offline Check List </h3>
+      <p>Create checklists and print out the list , and track the progress ofline.</p >
+    </div>
+  </a >
+
+
+<!--<a href=" sign-on-pdf-tool.html" class="tool-link">
+    <div class="tool-card">
+      <div class="icon-wrapper"><i data-lucide="edit-3"></i></div>
+      <h3>Sign On PDF</h3>
+      <p>Draw your signature, drag to position on the actual page, and name your file</p >
+    </div>
+  </a >
+
+
+<a href=" split-pdf-tool.html" class="tool-link">
+    <div class="tool-card">
+      <div class="icon-wrapper"><i data-lucide="scissors"></i></div>
+      <h3>Split PDF</h3>
+      <p>Extract specific pages or split every page into separate files.</p >
+    </div>
+  </a >
+
+
+<a href=" extract-text-pdf-tool.html" class="tool-link">
+    <div class="tool-card">
+      <div class="icon-wrapper"><i data-lucide="file-text"></i></div>
+      <h3>Extract text from PDF</h3>
+      <p>Pull all readable text from a PDF and copy or download it</p >
+    </div>
+  </a >
+
+
+
+<a href=" image-to-pdf-tool.html" class="tool-link">
+    <div class="tool-card">
+      <div class="icon-wrapper"><i data-lucide="image"></i></div>
+      <h3>Image to Pdf </h3>
+      <p>Convert images into PDF.</p >
+    </div>
+  </a >
+
+
+<a href=" numbering-pdf.html" class="tool-link">
+    <div class="tool-card">
+      <div class="icon-wrapper"><i data-lucide="file-text"></i></div>
+      <h3> Pdf page numbering </h3>
+      <p>Add page numbers on PDF pages with live PDF preview.</p >
+    </div>
+  </a >
+
+<a href=" add-watermark-on-pdf.html" class="tool-link">
+    <div class="tool-card">
+      <div class="icon-wrapper"><i data-lucide="file-spreadsheet"></i></div>
+      <h3> Watermark on PDF  </h3>
+      <p> Add Text or Image watermark on PDF.</p >
+    </div>
+  </a >
+
+<a href=" add-watermark-on-pdf.html" class="tool-link">
+    <div class="tool-card">
+      <div class="icon-wrapper"><i data-lucide="file-spreadsheet"></i></div>
+      <h3> Watermark on PDF  </h3>
+      <p> Add Text or Image watermark on PDF.</p >
+    </div>
+  </a >
+
+
+
+<a href=" pdf-to-excel-tool.html" class="tool-link">
+    <div class="tool-card">
+      <div class="icon-wrapper"><i data-lucide="file-text"></i></div>
+      <h3> PDF to EXCEL </h3>
+      <p> Extract tables and data from PDF files and save them as a clean Excel spreadsheet</p >
+    </div>
+  </a >
+
+
+
+<a href=" excel-to-pdf-tool.html" class="tool-link">
+    <div class="tool-card">
+      <div class="icon-wrapper"><i data-lucide="file-spreadsheet"></i></div>
+      <h3> EXCEL to PDF  </h3>
+      <p> Upload your spreadsheet, preview the data, and download it as a polished PDF.</p >
+    </div>
+  </a >
+
+
+
+  <a href=" word-to-pdf-tool.html" class="tool-link">
+    <div class="tool-card">
+      <div class="icon-wrapper"><i data-lucide="file-text"></i></div>
+      <h3> Word to PDF  </h3>
+      <p> Upload a Word document (.docx) and convert it to a clean, printable PDF.</p >
+    </div>
+  </a >
+
+
+
+
+
+  <!--<a href="scan-codes.html" class="tool-link">
+    <div class="tool-card">
+      <div class="icon-wrapper"><i data-lucide="qr-code"></i></div>
+      <h3>Scan Codes</h3>
+      <p>Generate high-quality custom Barcodes and QR Codes instantly.</p >
+    </div>
+  </a >-->
+
+
+
+
+ <!--<a href="scan-codes.html" class="tool-link">
+    <div class="tool-card">
+      <div class="icon-wrapper"><i data-lucide="qr-code"></i></div>
+      <h3>Scan Codes</h3>
+      <p>Generate high-quality custom Barcodes and QR Codes instantly.</p >
+    </div>
+  </a >
+
+
+ <a href="scan-codes.html" class="tool-link">
+    <div class="tool-card">
+      <div class="icon-wrapper"><i data-lucide="qr-code"></i></div>
+      <h3>Scan Codes</h3>
+      <p>Generate high-quality custom Barcodes and QR Codes instantly.</p >
+    </div>
+  </a >-->
+
+
+
+</main>
+
+<footer class="footer">
+  © 2026 Jessa Tools · Developed by <span> Jessa Mae  and Muwonge Derrick </span>
+</footer>
+
+<script>
+  /** * THEME LOGIC:
+   * 1. Check LocalStorage for manual preference.
+   * 2. If none, check System (Device) settings.
+   */
+  const themeIcon = document.getElementById("theme-icon");
+
+  function applyTheme(theme) {
+    if (theme === 'dark') {
+      document.body.classList.add('dark');
+      themeIcon.setAttribute("data-lucide", "sun");
+    } else {
+      document.body.classList.remove('dark');
+      themeIcon.setAttribute("data-lucide", "moon");
+    }
+    localStorage.setItem('jessa_theme', theme);
+    if (window.lucide) lucide.createIcons();
+  }
+
+  function initTheme() {
+    const savedTheme = localStorage.getItem('jessa_theme');
+    const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    
+    if (savedTheme) {
+      applyTheme(savedTheme);
+    } else {
+      applyTheme(systemDark ? 'dark' : 'light');
+    }
+  }
+
+  function toggleMode() {
+    const isDark = document.body.classList.contains('dark');
+    applyTheme(isDark ? 'light' : 'dark');
+  }
+
+  // Listen for device setting changes while the page is open
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+    if (!localStorage.getItem('jessa_theme')) {
+      applyTheme(e.matches ? 'dark' : 'light');
+    }
+  });
+
+  // SEARCH & UI LOGIC
+  document.addEventListener('DOMContentLoaded', () => {
+    initTheme();
+
+    const searchInput = document.getElementById('toolSearch');
+    const clearBtn = document.getElementById('clearSearchBtn');
+    const allTools = Array.from(document.querySelectorAll('.tool-link'));
+    const counter = document.getElementById('toolsCounter');
+
+    function filterTools() {
+      const query = searchInput.value.toLowerCase().trim();
+      let count = 0;
+
+      allTools.forEach(tool => {
+        const text = tool.innerText.toLowerCase();
+        if (text.includes(query)) {
+          tool.style.display = 'block';
+          count++;
+        } else {
+          tool.style.display = 'none';
+        }
+      });
+
+      query.length > 0 ? clearBtn.classList.add('visible') : clearBtn.classList.remove('visible');
+      
+      if (query === '') counter.innerHTML = `✨ ${allTools.length} categories available`;
+      else if (count === 0) counter.innerHTML = `🔍 No tools match your search`;
+      else counter.innerHTML = `🔍 Found ${count} matches`;
+    }
+
+    searchInput.addEventListener('input', filterTools);
+    clearBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      filterTools();
+      searchInput.focus();
+    });
+  });
+</script>
+
+</body>
+</html>

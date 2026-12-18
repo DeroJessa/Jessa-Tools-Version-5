@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Excel to PDF · Jessa Tools</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest">
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js">
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js">
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js">
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            transition: background 0.3s ease, color 0.2s ease;
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        :root {
+            --primary: #22c55e;
+            --primary-soft: #4ade80;
+            --primary-glow: rgba(34, 197, 94, 0.15);
+            --primary-dark: #16a34a;
+            --bg: #ffffff;
+            --text: #0a0c12;
+            --text-muted: #4b5563;
+            --card: #ffffff;
+            --card-border: rgba(0, 0, 0, 0.05);
+            --card-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.02);
+            --icon-bg: #f0fdf4;
+            --input-border: #e2e8f0;
+            --input-focus: #22c55e;
+            --navbar-bg: rgba(255, 255, 255, 0.85);
+            --swap-hover: #dcfce7;
+            --canvas-bg: #f9fafb;
+            --table-header-bg: #f0fdf4;
+            --table-row-alt: #f8fafc;
+            --table-border: #e2e8f0;
+            --preview-bg: #f9fafb;
+            --select-bg: #ffffff;
+        }
+
+        body.dark {
+            --bg: #0f172a;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --card: #1e293b;
+            --card-border: #334155;
+            --card-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.4);
+            --icon-bg: #14532d;
+            --input-border: #334155;
+            --input-focus: #4ade80;
+            --navbar-bg: rgba(15, 23, 42, 0.9);
+            --swap-hover: #14532d;
+            --canvas-bg: #1e293b;
+            --table-header-bg: #14532d;
+            --table-row-alt: #1a2744;
+            --table-border: #334155;
+            --preview-bg: #1e293b;
+            --select-bg: #1e293b;
+        }
+
+        .navbar {
+            position: sticky;
+            top: 0;
+            backdrop-filter: blur(16px);
+            background: var(--navbar-bg);
+            border-bottom: 1px solid var(--card-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 8%;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.7rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--primary);
+        }
+
+        .toggle {
+            background: var(--card);
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 40px;
+            cursor: pointer;
+            border: 1px solid var(--card-border);
+            transition: 0.25s;
+        }
+
+        .toggle:hover {
+            background: var(--icon-bg);
+            border-color: var(--primary);
+            transform: scale(0.96);
+        }
+
+        .container {
+            max-width: 750px;
+            margin: 40px auto;
+            padding: 0 20px;
+            width: 100%;
+        }
+
+        .tool-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .tool-header h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+
+        .tool-header p {
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+
+        .main-card {
+            background: var(--card);
+            border-radius: 32px;
+            border: 2px solid var(--primary);
+            padding: 32px 28px;
+            box-shadow: var(--card-shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* File upload */
+        .dropzone {
+            border: 2px dashed var(--input-border);
+            border-radius: 20px;
+            padding: 32px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            background: var(--bg);
+        }
+
+        .dropzone:hover {
+            border-color: var(--primary);
+            background: var(--icon-bg);
+            transform: scale(0.98);
+        }
+
+        .dropzone i {
+            color: var(--primary);
+            width: 48px;
+            height: 48px;
+            margin-bottom: 12px;
+        }
+
+        .file-loaded {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 18px;
+            background: var(--icon-bg);
+            border-radius: 16px;
+            border: 1px solid var(--primary);
+        }
+
+        .file-loaded span {
+            font-weight: 600;
+            color: var(--primary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 300px;
+        }
+
+        /* Buttons */
+        .btn-canvas {
+            padding: 8px 18px;
+            border-radius: 30px;
+            border: 1px solid var(--card-border);
+            background: var(--card);
+            color: var(--text);
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+            font-size: 0.85rem;
+            font-family: inherit;
+        }
+
+        .btn-canvas:hover {
+            border-color: var(--primary);
+            background: var(--icon-bg);
+        }
+
+        /* Sheet selector */
+        .sheet-section {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .sheet-section label {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text);
+        }
+
+        .styled-select {
+            padding: 12px 16px;
+            border-radius: 14px;
+            border: 2px solid var(--input-border);
+            background: var(--select-bg);
+            color: var(--text);
+            font-weight: 500;
+            font-family: inherit;
+            font-size: 0.95rem;
+            outline: none;
+            cursor: pointer;
+            transition: border-color 0.2s;
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            padding-right: 40px;
+        }
+
+        body.dark .styled-select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+        }
+
+        .styled-select:focus {
+            border-color: var(--input-focus);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+
+        /* Preview section */
+        .preview-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .preview-label {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text);
+        }
+
+        .preview-label .row-count {
+            font-weight: 400;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-left: auto;
+        }
+
+        .table-wrapper {
+            border: 2px solid var(--input-border);
+            border-radius: 16px;
+            background: var(--preview-bg);
+            overflow: auto;
+            max-height: 380px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .table-wrapper table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+            min-width: 400px;
+        }
+
+        .table-wrapper thead {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+
+        .table-wrapper thead th {
+            background: var(--table-header-bg);
+            color: var(--primary);
+            font-weight: 700;
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 2px solid var(--primary);
+            white-space: nowrap;
+            font-size: 0.78rem;
+            letter-spacing: 0.01em;
+        }
+
+        .table-wrapper tbody td {
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--table-border);
+            color: var(--text);
+            white-space: nowrap;
+            max-width: 220px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .table-wrapper tbody tr:nth-child(even) {
+            background: var(--table-row-alt);
+        }
+
+        .table-wrapper tbody tr:hover {
+            background: var(--icon-bg);
+        }
+
+        .preview-note {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            text-align: center;
+            font-style: italic;
+        }
+
+        /* Settings row */
+        .settings-row {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .settings-row .setting-group {
+            flex: 1;
+            min-width: 140px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .settings-row .setting-group label {
+            font-weight: 600;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text);
+        }
+
+        /* Filename */
+        .filename-section {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .filename-section label {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text);
+        }
+
+        .filename-input {
+            padding: 12px 16px;
+            border-radius: 14px;
+            border: 2px solid var(--input-border);
+            background: var(--bg);
+            color: var(--text);
+            font-weight: 500;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .filename-input:focus {
+            border-color: var(--input-focus);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+
+        /* Generate */
+        .btn-generate {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 14px 28px;
+            border-radius: 60px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 1rem;
+            transition: 0.2s;
+            width: 100%;
+            font-family: inherit;
+        }
+
+        .btn-generate:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px var(--primary-glow);
+        }
+
+        .btn-generate:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .processing-text {
+            text-align: center;
+            color: var(--primary);
+            font-weight: 600;
+            display: none;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: auto;
+            padding: 24px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            border-top: 1px var(--card-border) solid;
+        }
+
+        .footer span {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        @media (max-width: 500px) {
+            .navbar {
+                padding: 12px 5%;
+            }
+            .logo {
+                font-size: 1.4rem;
+                gap: 6px;
+            }
+            .container {
+                margin: 24px auto;
+            }
+            .tool-header h1 {
+                font-size: 1.8rem;
+            }
+            .main-card {
+                padding: 24px 18px;
+                border-radius: 28px;
+            }
+            .settings-row {
+                flex-direction: column;
+                gap: 12px;
+            }
+            .table-wrapper {
+                max-height: 280px;
+            }
+            .file-loaded span {
+                max-width: 180px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="logo"><i data-lucide="layout-template"></i> Jessa Tools</div>
+        <div class="toggle" onclick="toggleMode()"><i data-lucide="moon" id="theme-icon"></i></div>
+    </nav>
+
+    <main class="container">
+        <div class="tool-header">
+            <h1>Excel to PDF Converter</h1>
+            <p>Upload your spreadsheet, preview the data, and download it as a polished PDF</p>
+        </div>
+
+        <div class="main-card">
+            <!-- Upload -->
+            <div id="uploadArea">
+                <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+                    <i data-lucide="file-spreadsheet"></i>
+                    <p><strong>Click to upload Excel file</strong></p>
+                    <p style="font-size:0.85rem">.xlsx · .xls · .csv · drag & drop</p>
+                    <input type="file" id="fileInput" hidden accept=".xlsx,.xls,.xlsm,.csv">
+                </div>
+                <div id="fileInfo" style="display:none;" class="file-loaded">
+                    <i data-lucide="file-text" style="color: var(--primary);"></i>
+                    <span id="fileName"></span>
+                    <button class="btn-canvas" onclick="resetFile()" style="margin-left:auto;">Change</button>
+                </div>
+            </div>
+
+            <!-- Sheet selector -->
+            <div id="sheetSection" class="sheet-section" style="display:none;">
+                <label for="sheetSelect"><i data-lucide="layers"></i> Select Sheet</label>
+                <select id="sheetSelect" class="styled-select"></select>
+            </div>
+
+            <!-- Preview -->
+            <div id="previewSection" class="preview-section" style="display:none;">
+                <div class="preview-label">
+                    <i data-lucide="table"></i> Data Preview
+                    <span class="row-count" id="rowCountLabel"></span>
+                </div>
+                <div class="table-wrapper" id="tableWrapper">
+                    <table id="previewTable">
+                        <thead></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <p class="preview-note" id="previewNote"></p>
+            </div>
+
+            <!-- Settings -->
+            <div class="settings-row">
+                <div class="setting-group">
+                    <label for="orientationSelect"><i data-lucide="rectangle-vertical"></i> Orientation</label>
+                    <select id="orientationSelect" class="styled-select">
+                        <option value="landscape" selected>Landscape</option>
+                        <option value="portrait">Portrait</option>
+                    </select>
+                </div>
+                <div class="setting-group">
+                    <label for="paperSizeSelect"><i data-lucide="file"></i> Paper Size</label>
+                    <select id="paperSizeSelect" class="styled-select">
+                        <option value="a4" selected>A4</option>
+                        <option value="letter">Letter</option>
+                        <option value="legal">Legal</option>
+                    </select>
+                </div>
+                <div class="setting-group">
+                    <label for="fitWidthToggle"><i data-lucide="columns"></i> Fit Columns</label>
+                    <select id="fitWidthToggle" class="styled-select">
+                        <option value="fit" selected>Fit to page width</option>
+                        <option value="auto">Auto column width</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Filename -->
+            <div class="filename-section">
+                <label for="outputFilename"><i data-lucide="file-output"></i> Output file name</label>
+                <input type="text" id="outputFilename" class="filename-input" placeholder="converted_document.pdf" value="converted_document.pdf">
+            </div>
+
+            <!-- Generate -->
+            <button class="btn-generate" id="generateBtn">
+                <i data-lucide="file-down"></i> Convert & Download PDF
+            </button>
+            <div class="processing-text" id="processingMsg">Processing spreadsheet…</div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        © 2026 Jessa Tools · Designed by <span>Jessa Mae & Muwonge Derrick</span>
+    </footer>
+
+    <script>
+        (async function() {
+            // Initialize icons
+            function initIcons() { if (typeof lucide !== 'undefined') lucide.createIcons(); }
+
+            // Dark mode
+            window.toggleMode = function() {
+                document.body.classList.toggle('dark');
+                const icon = document.getElementById('theme-icon');
+                const isDark = document.body.classList.contains('dark');
+                icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+                localStorage.setItem('jessa_theme', isDark ? 'dark' : 'light');
+                initIcons();
+            };
+
+            const savedTheme = localStorage.getItem('jessa_theme');
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark');
+                document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+            } else if (savedTheme === 'light') {
+                document.body.classList.remove('dark');
+            } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.body.classList.add('dark');
+                document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+            }
+
+            // State
+            let workbook = null;
+            let currentSheetName = '';
+            let sheetData = null; // array of arrays (header:1, raw:false)
+            let totalRows = 0;
+            let totalCols = 0;
+            const MAX_PREVIEW_ROWS = 80;
+
+            // DOM elements
+            const fileInput = document.getElementById('fileInput');
+            const dropzone = document.getElementById('dropzone');
+            const fileInfo = document.getElementById('fileInfo');
+            const fileNameSpan = document.getElementById('fileName');
+            const sheetSection = document.getElementById('sheetSection');
+            const sheetSelect = document.getElementById('sheetSelect');
+            const previewSection = document.getElementById('previewSection');
+            const previewTable = document.getElementById('previewTable');
+            const tableWrapper = document.getElementById('tableWrapper');
+            const rowCountLabel = document.getElementById('rowCountLabel');
+            const previewNote = document.getElementById('previewNote');
+            const outputFilename = document.getElementById('outputFilename');
+            const generateBtn = document.getElementById('generateBtn');
+            const processingMsg = document.getElementById('processingMsg');
+            const orientationSelect = document.getElementById('orientationSelect');
+            const paperSizeSelect = document.getElementById('paperSizeSelect');
+            const fitWidthToggle = document.getElementById('fitWidthToggle');
+
+            // File handling
+            fileInput.addEventListener('change', handleFileSelect);
+
+            dropzone.addEventListener('dragover', e => {
+                e.preventDefault();
+                dropzone.style.borderColor = 'var(--primary)';
+            });
+            dropzone.addEventListener('dragleave', () => {
+                dropzone.style.borderColor = 'var(--input-border)';
+            });
+            dropzone.addEventListener('drop', e => {
+                e.preventDefault();
+                dropzone.style.borderColor = 'var(--input-border)';
+                const files = e.dataTransfer.files;
+                if (files.length) {
+                    const file = files[0];
+                    const ext = file.name.split('.').pop().toLowerCase();
+                    const validExts = ['xlsx', 'xls', 'xlsm', 'csv'];
+                    if (validExts.includes(ext)) {
+                        fileInput.files = files;
+                        handleFileSelect({ target: fileInput });
+                    } else {
+                        alert('Please drop an Excel (.xlsx, .xls, .xlsm) or CSV file.');
+                    }
+                }
+            });
+
+            async function handleFileSelect(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                try {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const data = new Uint8Array(arrayBuffer);
+                    workbook = XLSX.read(data, { type: 'array' });
+
+                    if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+                        alert('The file appears to have no sheets.');
+                        return;
+                    }
+
+                    // Populate sheet selector
+                    sheetSelect.innerHTML = '';
+                    workbook.SheetNames.forEach(name => {
+                        const option = document.createElement('option');
+                        option.value = name;
+                        option.textContent = name;
+                        sheetSelect.appendChild(option);
+                    });
+                    currentSheetName = workbook.SheetNames[0];
+                    sheetSelect.value = currentSheetName;
+
+                    // UI updates
+                    fileInfo.style.display = 'flex';
+                    dropzone.style.display = 'none';
+                    fileNameSpan.textContent = file.name;
+                    sheetSection.style.display = 'flex';
+                    previewSection.style.display = 'flex';
+
+                    // Set output filename
+                    const baseName = file.name.replace(/\.(xlsx|xls|xlsm|csv)$/i, '');
+                    outputFilename.value = baseName + '.pdf';
+
+                    // Load sheet data
+                    loadSheetData(currentSheetName);
+                    renderPreview();
+
+                    initIcons();
+                } catch (err) {
+                    alert('Error reading file: ' + err.message);
+                    console.error(err);
+                }
+            }
+
+            function loadSheetData(sheetName) {
+                if (!workbook) return;
+                const sheet = workbook.Sheets[sheetName];
+                if (!sheet) {
+                    sheetData = null;
+                    totalRows = 0;
+                    totalCols = 0;
+                    return;
+                }
+                // Parse sheet to array of arrays with formatted strings
+                sheetData = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+                // Trim completely empty trailing rows
+                while (sheetData.length > 0 && sheetData[sheetData.length - 1].every(cell => cell === '' || cell === null || cell === undefined)) {
+                    sheetData.pop();
+                }
+                totalRows = sheetData.length;
+                totalCols = sheetData.length > 0 ? sheetData[0].length : 0;
+                // Update totalCols based on max columns across all rows
+                if (sheetData.length > 0) {
+                    totalCols = Math.max(...sheetData.map(row => Array.isArray(row) ? row.length : 0));
+                }
+                // Normalize: ensure all rows have totalCols entries
+                sheetData = sheetData.map(row => {
+                    const arr = Array.isArray(row) ? [...row] : [];
+                    while (arr.length < totalCols) arr.push('');
+                    return arr.slice(0, totalCols);
+                });
+            }
+
+            function renderPreview() {
+                if (!sheetData || sheetData.length === 0) {
+                    previewTable.querySelector('thead').innerHTML = '';
+                    previewTable.querySelector('tbody').innerHTML =
+                        '<tr><td colspan="1" style="text-align:center;padding:24px;color:var(--text-muted);">This sheet is empty</td></tr>';
+                    rowCountLabel.textContent = '0 rows · 0 columns';
+                    previewNote.textContent = '';
+                    return;
+                }
+
+                const headerRow = sheetData[0];
+                const bodyRows = sheetData.slice(1);
+                const previewBodyRows = bodyRows.slice(0, MAX_PREVIEW_ROWS);
+
+                // Build header
+                const thead = previewTable.querySelector('thead');
+                thead.innerHTML = '';
+                const trHead = document.createElement('tr');
+                headerRow.forEach(cell => {
+                    const th = document.createElement('th');
+                    th.textContent = cell !== null && cell !== undefined ? String(cell) : '';
+                    trHead.appendChild(th);
+                });
+                thead.appendChild(trHead);
+
+                // Build body
+                const tbody = previewTable.querySelector('tbody');
+                tbody.innerHTML = '';
+                previewBodyRows.forEach(row => {
+                    const tr = document.createElement('tr');
+                    for (let i = 0; i < totalCols; i++) {
+                        const td = document.createElement('td');
+                        const val = i < row.length ? row[i] : '';
+                        td.textContent = val !== null && val !== undefined ? String(val) : '';
+                        tr.appendChild(td);
+                    }
+                    tbody.appendChild(tr);
+                });
+
+                // Labels
+                const dataRowCount = bodyRows.length;
+                rowCountLabel.textContent = `${totalCols} columns · ${dataRowCount} data rows`;
+                if (dataRowCount > MAX_PREVIEW_ROWS) {
+                    previewNote.textContent = `Preview shows first ${MAX_PREVIEW_ROWS} of ${dataRowCount} data rows. All rows will be included in the PDF.`;
+                } else if (dataRowCount === 0) {
+                    previewNote.textContent = 'Only header row detected. The PDF will contain just the header.';
+                } else {
+                    previewNote.textContent = '';
+                }
+            }
+
+            // Sheet change
+            sheetSelect.addEventListener('change', () => {
+                currentSheetName = sheetSelect.value;
+                loadSheetData(currentSheetName);
+                renderPreview();
+            });
+
+            // Reset
+            window.resetFile = function() {
+                workbook = null;
+                sheetData = null;
+                currentSheetName = '';
+                totalRows = 0;
+                totalCols = 0;
+                fileInput.value = '';
+                fileInfo.style.display = 'none';
+                dropzone.style.display = 'block';
+                sheetSection.style.display = 'none';
+                previewSection.style.display = 'none';
+                sheetSelect.innerHTML = '';
+                previewTable.querySelector('thead').innerHTML = '';
+                previewTable.querySelector('tbody').innerHTML = '';
+                rowCountLabel.textContent = '';
+                previewNote.textContent = '';
+                outputFilename.value = 'converted_document.pdf';
+            };
+
+            // Generate PDF
+            generateBtn.addEventListener('click', async () => {
+                if (!workbook || !sheetData || sheetData.length === 0) {
+                    alert('Please upload a valid Excel file with data first.');
+                    return;
+                }
+
+                generateBtn.disabled = true;
+                processingMsg.style.display = 'block';
+
+                try {
+                    // Small delay to let the UI update
+                    await new Promise(resolve => setTimeout(resolve, 50));
+
+                    const orientation = orientationSelect.value;
+                    const paperSize = paperSizeSelect.value;
+                    const fitWidth = fitWidthToggle.value === 'fit';
+
+                    const { jsPDF } = window.jspdf;
+                    const doc = new jsPDF({
+                        orientation: orientation,
+                        unit: 'mm',
+                        format: paperSize,
+                    });
+
+                    // Prepare data for autoTable
+                    const head = [sheetData[0].map(cell => String(cell !== null && cell !== undefined ? cell : ''))];
+                    const body = sheetData.slice(1).map(row =>
+                        row.map(cell => String(cell !== null && cell !== undefined ? cell : ''))
+                    );
+
+                    // Configure table style
+                    const tableStyles = {
+                        headStyles: {
+                            fillColor: [34, 197, 94],
+                            textColor: [255, 255, 255],
+                            fontStyle: 'bold',
+                            fontSize: 8,
+                            halign: 'left',
+                            valign: 'middle',
+                            cellPadding: 3,
+                            lineWidth: 0.3,
+                            lineColor: [22, 163, 74],
+                        },
+                        bodyStyles: {
+                            fontSize: 7.5,
+                            cellPadding: 2.5,
+                            lineWidth: 0.15,
+                            lineColor: [200, 200, 200],
+                            textColor: [30, 30, 30],
+                            valign: 'middle',
+                        },
+                        alternateRowStyles: {
+                            fillColor: [245, 255, 245],
+                        },
+                        footStyles: {
+                            fillColor: [240, 253, 244],
+                            textColor: [10, 12, 18],
+                            fontStyle: 'bold',
+                            fontSize: 8,
+                        },
+                        margin: { top: 15, bottom: 15, left: 10, right: 10 },
+                        pageBreak: 'auto',
+                        showHead: 'everyPage',
+                        tableWidth: fitWidth ? 'auto' : 'wrap',
+                        theme: 'grid',
+                    };
+
+                    if (fitWidth) {
+                        tableStyles.tableWidth = 'auto';
+                        tableStyles.tableLineColor = [200, 200, 200];
+                        tableStyles.tableLineWidth = 0.15;
+                    }
+
+                    doc.autoTable({
+                        head: head,
+                        body: body,
+                        ...tableStyles,
+                        didDrawPage: function(data) {
+                            // Page number at bottom center (kept as standard PDF utility)
+                            const pageCount = doc.internal.getNumberOfPages();
+                            doc.setFontSize(8);
+                            doc.setTextColor(150, 150, 150);
+                            doc.text(
+                                'Page ' + data.pageNumber + ' of ' + pageCount,
+                                doc.internal.pageSize.getWidth() / 2,
+                                doc.internal.pageSize.getHeight() - 8, { align: 'center' }
+                            );
+                            // Watermark "Generated by Jessa Tools" removed per user request
+                        },
+                    });
+
+                    // Get filename
+                    let filename = outputFilename.value.trim();
+                    if (!filename) filename = 'converted_document.pdf';
+                    if (!filename.endsWith('.pdf')) filename += '.pdf';
+
+                    // Download
+                    doc.save(filename);
+
+                    processingMsg.style.display = 'none';
+                    generateBtn.disabled = false;
+                } catch (err) {
+                    alert('Error generating PDF: ' + err.message);
+                    console.error(err);
+                    processingMsg.style.display = 'none';
+                    generateBtn.disabled = false;
+                }
+            });
+
+            initIcons();
+        })();
+    </script>
+</body>
+</html>

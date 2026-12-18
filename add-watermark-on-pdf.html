@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>PDF Watermark · Jessa Tools</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <!-- pdf.js is optional – preview will degrade gracefully if not loaded -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg); color: var(--text);
+            transition: background 0.3s, color 0.2s; line-height: 1.5; min-height: 100vh; display: flex; flex-direction: column;
+        }
+        :root {
+            --primary: #22c55e; --primary-glow: rgba(34,197,94,0.15); --primary-dark: #16a34a;
+            --bg: #ffffff; --text: #0a0c12; --text-muted: #4b5563; --card: #ffffff;
+            --card-border: rgba(0,0,0,0.05); --card-shadow: 0 20px 35px -12px rgba(0,0,0,0.05);
+            --icon-bg: #f0fdf4; --input-border: #e2e8f0; --navbar-bg: rgba(255,255,255,0.85);
+        }
+        body.dark {
+            --bg: #0f172a; --text: #f1f5f9; --text-muted: #94a3b8; --card: #1e293b;
+            --card-border: #334155; --card-shadow: 0 20px 35px -12px rgba(0,0,0,0.4);
+            --icon-bg: #14532d; --input-border: #334155; --navbar-bg: rgba(15,23,42,0.9);
+        }
+        .navbar {
+            position: sticky; top: 0; backdrop-filter: blur(16px);
+            background: var(--navbar-bg); border-bottom: 1px solid var(--card-border);
+            display: flex; justify-content: space-between; align-items: center; padding: 16px 8%; z-index: 100;
+        }
+        .logo { font-size: 1.7rem; font-weight: 800; display: flex; align-items: center; gap: 10px; color: var(--primary); }
+        .toggle { background: var(--card); width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 40px; cursor: pointer; border: 1px solid var(--card-border); transition: 0.25s; }
+        .toggle:hover { background: var(--icon-bg); border-color: var(--primary); transform: scale(0.96); }
+        .container { max-width: 820px; margin: 40px auto; padding: 0 20px; width: 100%; }
+        .tool-header { text-align: center; margin-bottom: 32px; }
+        .tool-header h1 { font-size: 2.2rem; font-weight: 800; color: var(--primary); margin-bottom: 8px; }
+        .tool-header p { color: var(--text-muted); font-size: 1rem; }
+        .main-card {
+            background: var(--card); border-radius: 32px; border: 2px solid var(--primary);
+            padding: 32px 28px; box-shadow: var(--card-shadow); display: flex; flex-direction: column; gap: 24px;
+        }
+        .section-title { font-weight: 600; font-size: 0.9rem; color: var(--text-muted); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+        .dropzone {
+            border: 2px dashed var(--input-border); border-radius: 20px; padding: 32px 24px;
+            text-align: center; cursor: pointer; transition: all 0.25s; background: var(--bg);
+        }
+        .dropzone:hover { border-color: var(--primary); background: var(--icon-bg); transform: scale(0.98); }
+        .file-loaded {
+            display: flex; align-items: center; gap: 12px; padding: 12px 18px;
+            background: var(--icon-bg); border-radius: 16px; border: 1px solid var(--primary);
+        }
+        .btn-canvas { padding: 8px 18px; border-radius: 30px; border: 1px solid var(--card-border); background: var(--card); color: var(--text); font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.2s; font-size: 0.85rem; }
+        .btn-canvas:hover { border-color: var(--primary); background: var(--icon-bg); }
+        .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        @media (max-width: 500px) { .settings-grid { grid-template-columns: 1fr; } }
+        .setting-group { display: flex; flex-direction: column; gap: 6px; }
+        .setting-group label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+        .setting-group select, .setting-group input {
+            padding: 10px 12px; border: 1.5px solid var(--input-border); border-radius: 12px;
+            font-family: inherit; font-size: 0.9rem; color: var(--text); background: var(--bg);
+            transition: all 0.2s; appearance: none; -webkit-appearance: none; cursor: pointer; outline: none;
+        }
+        .setting-group select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px;
+        }
+        .setting-group select:focus, .setting-group input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow); }
+        .toggle-row { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; padding: 4px 0; }
+        .toggle-row span { font-size: 0.9rem; font-weight: 500; color: var(--text); }
+        .toggle-switch { position: relative; width: 44px; height: 26px; flex-shrink: 0; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider { position: absolute; inset: 0; background: #cbd5e1; border-radius: 26px; cursor: pointer; transition: all 0.2s; }
+        .toggle-slider::before { content: ''; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; background: white; border-radius: 50%; transition: all 0.25s; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .toggle-switch input:checked + .toggle-slider { background: var(--primary); }
+        .toggle-switch input:checked + .toggle-slider::before { transform: translateX(18px); }
+
+        .preview-container { background: var(--bg); border-radius: 16px; border: 1px solid var(--input-border); padding: 12px; }
+        .preview-toolbar {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 12px; gap: 8px; flex-wrap: wrap;
+        }
+        .page-nav {
+            display: flex; align-items: center; gap: 6px;
+            font-size: 0.85rem; font-weight: 500; color: var(--text);
+        }
+        .page-nav button {
+            background: var(--card); border: 1px solid var(--input-border);
+            border-radius: 8px; padding: 6px 10px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--text); transition: 0.2s;
+        }
+        .page-nav button:hover { border-color: var(--primary); background: var(--icon-bg); }
+        .page-nav button:disabled { opacity: 0.4; pointer-events: none; }
+
+        .preview-canvas-wrapper { display: flex; justify-content: center; max-height: 550px; overflow: auto; position: relative; }
+        canvas#previewCanvas { border: 1px solid var(--card-border); border-radius: 8px; background: white; max-width: 100%; height: auto; cursor: default; }
+        .preview-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-muted); padding: 40px; text-align: center; }
+
+        .buttons-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+        .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; padding: 12px 24px; border-radius: 40px; font-weight: 600; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; font-family: inherit; font-size: 0.95rem; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 18px var(--primary-glow); }
+        .btn-primary:disabled { background: #9ca3af; box-shadow: none; cursor: not-allowed; transform: none; }
+
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.3); backdrop-filter: blur(6px); z-index: 50; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+        .overlay.active { opacity: 1; pointer-events: all; }
+        .spinner-box { background: var(--card); border-radius: 20px; padding: 24px 32px; text-align: center; box-shadow: var(--card-shadow); }
+        .spinner { width: 32px; height: 32px; border: 3px solid var(--input-border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 12px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--text); color: var(--bg); padding: 12px 24px; border-radius: 40px; font-size: 0.85rem; font-weight: 500; z-index: 100; transition: transform 0.25s; box-shadow: 0 8px 20px rgba(0,0,0,0.2); pointer-events: none; }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+        .toast.success { background: #16a34a; color: white; }
+        .toast.error { background: #dc2626; color: white; }
+        .footer { text-align: center; margin-top: auto; padding: 24px; font-size: 0.8rem; color: var(--text-muted); border-top: 1px var(--card-border) solid; }
+        .footer span { color: var(--primary); font-weight: 600; }
+        .position-wrapper { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+        .position-label { font-weight: 600; font-size: 0.85rem; color: var(--text); background: var(--icon-bg); padding: 6px 18px; border-radius: 30px; border: 1px solid var(--card-border); }
+        .page-mockup { position: relative; width: 200px; height: 260px; background: var(--bg); border: 2px solid var(--input-border); border-radius: 10px; box-shadow: var(--card-shadow); background-image: repeating-linear-gradient(rgba(0,0,0,0.03) 0px, rgba(0,0,0,0.03) 2px, transparent 2px, transparent 14px); background-size: 100% 16px; background-position: 16px 18px; }
+        .pos-btn { position: absolute; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--input-border); background: var(--card); cursor: pointer; transition: all 0.25s; z-index: 2; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 10px; color: var(--text-muted); box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+        .pos-btn:hover { border-color: var(--primary); color: var(--primary); transform: scale(1.15); background: var(--icon-bg); }
+        .pos-btn.active { border-color: var(--primary); background: var(--primary); color: white; box-shadow: 0 0 0 6px var(--primary-glow); }
+        .pos-tl { top: 14px; left: 14px; }
+        .pos-tc { top: 14px; left: 50%; transform: translateX(-50%); }
+        .pos-tc:hover { transform: translateX(-50%) scale(1.15); }
+        .pos-tc.active { transform: translateX(-50%) scale(1); }
+        .pos-tr { top: 14px; right: 14px; }
+        .pos-ml { top: 50%; left: 14px; transform: translateY(-50%); }
+        .pos-ml:hover { transform: translateY(-50%) scale(1.15); }
+        .pos-ml.active { transform: translateY(-50%) scale(1); }
+        .pos-mc { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+        .pos-mc:hover { transform: translate(-50%, -50%) scale(1.15); }
+        .pos-mc.active { transform: translate(-50%, -50%) scale(1); }
+        .pos-mr { top: 50%; right: 14px; transform: translateY(-50%); }
+        .pos-mr:hover { transform: translateY(-50%) scale(1.15); }
+        .pos-mr.active { transform: translateY(-50%) scale(1); }
+        .pos-bl { bottom: 14px; left: 14px; }
+        .pos-bc { bottom: 14px; left: 50%; transform: translateX(-50%); }
+        .pos-bc:hover { transform: translateX(-50%) scale(1.15); }
+        .pos-bc.active { transform: translateX(-50%) scale(1); }
+        .pos-br { bottom: 14px; right: 14px; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo"><i data-lucide="layout-template"></i> Jessa Tools</div>
+        <div class="toggle" onclick="toggleMode()"><i data-lucide="moon" id="theme-icon"></i></div>
+    </nav>
+
+    <main class="container">
+        <div class="tool-header">
+            <h1>PDF Watermark</h1>
+            <p>Drag, resize, rotate, and preview on every page</p>
+        </div>
+
+        <div class="main-card">
+            <!-- Upload PDF -->
+            <div id="uploadArea">
+                <div class="dropzone" id="dropzone">
+                    <i data-lucide="upload-cloud"></i>
+                    <p><strong>Click to upload PDF</strong></p>
+                    <p style="font-size:0.85rem;">No file size limit · Drag & drop supported</p>
+                    <input type="file" id="fileInput" hidden accept=".pdf" />
+                </div>
+                <div id="fileInfo" style="display:none;" class="file-loaded">
+                    <i data-lucide="file-text" style="color: var(--primary);"></i>
+                    <span id="fileNameDisplay"></span>
+                    <span id="pageCountDisplay" style="font-size:0.85rem;"></span>
+                    <button class="btn-canvas" id="removeFileBtn" style="margin-left:auto;">Change</button>
+                </div>
+            </div>
+
+            <!-- Watermark Type -->
+            <div>
+                <div class="section-title"><i data-lucide="type"></i> Watermark Type</div>
+                <div class="settings-grid">
+                    <div class="setting-group">
+                        <label>Type</label>
+                        <select id="watermarkType">
+                            <option value="text">Text Watermark</option>
+                            <option value="image">Image Watermark</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Text Settings -->
+            <div id="textSettings">
+                <div class="section-title"><i data-lucide="edit-3"></i> Text Content</div>
+                <div class="settings-grid">
+                    <div class="setting-group"><label>Watermark Text</label><input type="text" id="watermarkText" value="CONFIDENTIAL"></div>
+                    <div class="setting-group"><label>Color</label><input type="color" id="textColor" value="#d1d5db"></div>
+                    <div class="setting-group"><label>Opacity (%)</label><input type="range" id="textOpacity" min="0" max="100" value="30"><span id="textOpacityValue">30%</span></div>
+                </div>
+            </div>
+
+            <!-- Image Settings -->
+            <div id="imageSettings" style="display:none;">
+                <div class="section-title"><i data-lucide="image"></i> Image Watermark</div>
+                <div class="dropzone-small" id="imageDropzone" style="border:2px dashed var(--input-border); border-radius:16px; padding:20px; text-align:center; cursor:pointer;">
+                    <i data-lucide="upload" style="color:var(--primary); width:32px; height:32px; margin-bottom:8px;"></i>
+                    <p style="font-size:0.9rem;">Click or drag an image</p>
+                    <input type="file" id="imageInput" hidden accept="image/*" />
+                </div>
+                <div class="settings-grid" style="margin-top:14px;">
+                    <div class="setting-group"><label>Opacity (%)</label><input type="range" id="imageOpacity" min="0" max="100" value="30"><span id="imageOpacityValue">30%</span></div>
+                </div>
+            </div>
+
+            <!-- Position & Scale & Rotation -->
+            <div>
+                <div class="section-title"><i data-lucide="move"></i> Position, Scale & Rotation</div>
+                <div class="settings-grid">
+                    <div class="setting-group">
+                        <label>Scale (%)</label>
+                        <input type="range" id="scaleSlider" min="10" max="300" value="100">
+                        <span id="scaleValue">100%</span>
+                    </div>
+                    <div class="setting-group">
+                        <label>Rotation (°)</label>
+                        <input type="number" id="rotationInput" value="0" min="-360" max="360">
+                    </div>
+                </div>
+                <div class="position-wrapper" style="margin-top:16px;">
+                    <div class="page-mockup" id="pageMockup">
+                        <button class="pos-btn pos-tl" data-pos="top-left">TL</button>
+                        <button class="pos-btn pos-tc" data-pos="top-center">TC</button>
+                        <button class="pos-btn pos-tr" data-pos="top-right">TR</button>
+                        <button class="pos-btn pos-ml" data-pos="middle-left">ML</button>
+                        <button class="pos-btn pos-mc active" data-pos="middle-center">MC</button>
+                        <button class="pos-btn pos-mr" data-pos="middle-right">MR</button>
+                        <button class="pos-btn pos-bl" data-pos="bottom-left">BL</button>
+                        <button class="pos-btn pos-bc" data-pos="bottom-center">BC</button>
+                        <button class="pos-btn pos-br" data-pos="bottom-right">BR</button>
+                    </div>
+                    <span class="position-label" id="positionLabel">Middle Center</span>
+                    <p style="font-size:0.75rem; color: var(--text-muted);">Click a dot or drag on preview to position</p>
+                </div>
+            </div>
+
+            <!-- Skip first -->
+            <label class="toggle-row">
+                <div class="toggle-switch"><input type="checkbox" id="skipFirstPage"><span class="toggle-slider"></span></div>
+                <span>Skip first page (no watermark)</span>
+            </label>
+
+            <!-- Live Preview -->
+            <div>
+                <div class="section-title"><i data-lucide="eye"></i> Live Preview</div>
+                <div class="preview-container">
+                    <div class="preview-toolbar" id="previewToolbar" style="display:none;">
+                        <div class="page-nav">
+                            <button id="prevPageBtn" title="Previous page"><i data-lucide="chevron-left" style="width:18px;height:18px;"></i></button>
+                            <span id="currentPageLabel">1</span> / <span id="totalPagesLabel">0</span>
+                            <button id="nextPageBtn" title="Next page"><i data-lucide="chevron-right" style="width:18px;height:18px;"></i></button>
+                        </div>
+                    </div>
+                    <div class="preview-canvas-wrapper" id="previewWrapper">
+                        <div class="preview-placeholder" id="previewPlaceholder">
+                            <i data-lucide="file-search" style="width:32px;height:32px;margin-bottom:8px;"></i>
+                            <span>Upload a PDF to preview pages</span>
+                        </div>
+                        <canvas id="previewCanvas" style="display:none;"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Download -->
+            <div class="buttons-row">
+                <button class="btn-primary" id="downloadBtn" disabled>
+                    <i data-lucide="download"></i> Download Watermarked PDF
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        © 2026 Jessa Tools · Designed by <span>Jessa Mae & Muwonge Derrick</span>
+    </footer>
+
+    <div class="overlay" id="processingOverlay">
+        <div class="spinner-box"><div class="spinner"></div><p>Adding watermark…</p></div>
+    </div>
+    <div class="toast" id="toast"></div>
+
+    <script>
+        (function() {
+            function initIcons() { if (typeof lucide !== 'undefined') lucide.createIcons(); }
+            window.toggleMode = function() {
+                document.body.classList.toggle('dark');
+                const icon = document.getElementById('theme-icon');
+                const isDark = document.body.classList.contains('dark');
+                if (icon) icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+                localStorage.setItem('jessa_theme', isDark ? 'dark' : 'light');
+                initIcons();
+            };
+            const saved = localStorage.getItem('jessa_theme');
+            if (saved === 'dark') {
+                document.body.classList.add('dark');
+                document.getElementById('theme-icon')?.setAttribute('data-lucide', 'sun');
+            } else if (saved === 'light') document.body.classList.remove('dark');
+            else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.body.classList.add('dark');
+                document.getElementById('theme-icon')?.setAttribute('data-lucide', 'sun');
+            }
+
+            // pdf.js worker
+            if (typeof pdfjsLib !== 'undefined') {
+                try { pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; } catch(e) {}
+            }
+
+            // ---------- State ----------
+            let pdfBytes = null, pdfFileName = '', totalPages = 0;
+            let pdfDocForPreview = null;
+            let watermarkImageObj = null, watermarkImageBytes = null;
+            let selectedPosition = 'middle-center';
+            let wmCenterX = 0, wmCenterY = 0;
+            let wmScale = 1.0;
+            let wmRotation = 0;
+            let isDragging = false, isResizing = false, dragStart = { x: 0, y: 0 };
+            let currentPreviewPage = 1;
+            const handleRadius = 8;
+            let renderRequestId = null; // to abort previous draws
+
+            // DOM
+            const fileInput = document.getElementById('fileInput');
+            const dropzone = document.getElementById('dropzone');
+            const fileInfo = document.getElementById('fileInfo');
+            const fileNameDisplay = document.getElementById('fileNameDisplay');
+            const pageCountDisplay = document.getElementById('pageCountDisplay');
+            const removeFileBtn = document.getElementById('removeFileBtn');
+            const watermarkType = document.getElementById('watermarkType');
+            const textSettings = document.getElementById('textSettings');
+            const imageSettings = document.getElementById('imageSettings');
+            const watermarkText = document.getElementById('watermarkText');
+            const textColor = document.getElementById('textColor');
+            const textOpacity = document.getElementById('textOpacity');
+            const textOpacityValue = document.getElementById('textOpacityValue');
+            const imageDropzone = document.getElementById('imageDropzone');
+            const imageInput = document.getElementById('imageInput');
+            const imageOpacity = document.getElementById('imageOpacity');
+            const imageOpacityValue = document.getElementById('imageOpacityValue');
+            const scaleSlider = document.getElementById('scaleSlider');
+            const scaleValue = document.getElementById('scaleValue');
+            const rotationInput = document.getElementById('rotationInput');
+            const skipFirstPage = document.getElementById('skipFirstPage');
+            const previewCanvas = document.getElementById('previewCanvas');
+            const previewPlaceholder = document.getElementById('previewPlaceholder');
+            const previewToolbar = document.getElementById('previewToolbar');
+            const prevPageBtn = document.getElementById('prevPageBtn');
+            const nextPageBtn = document.getElementById('nextPageBtn');
+            const currentPageLabel = document.getElementById('currentPageLabel');
+            const totalPagesLabel = document.getElementById('totalPagesLabel');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const processingOverlay = document.getElementById('processingOverlay');
+            const toast = document.getElementById('toast');
+            const positionLabel = document.getElementById('positionLabel');
+            const posBtns = document.querySelectorAll('.pos-btn');
+
+            const positionNames = {
+                'top-left': 'Top Left', 'top-center': 'Top Center', 'top-right': 'Top Right',
+                'middle-left': 'Middle Left', 'middle-center': 'Middle Center', 'middle-right': 'Middle Right',
+                'bottom-left': 'Bottom Left', 'bottom-center': 'Bottom Center', 'bottom-right': 'Bottom Right'
+            };
+
+            // Helper: base watermark size
+            function getBaseWatermarkSize() {
+                const type = watermarkType.value;
+                if (type === 'text') {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    ctx.font = '48px Arial, sans-serif';
+                    const text = watermarkText.value || 'CONFIDENTIAL';
+                    const metrics = ctx.measureText(text);
+                    return { w: metrics.width, h: 48 };
+                } else if (type === 'image' && watermarkImageObj) {
+                    return { w: watermarkImageObj.width, h: watermarkImageObj.height };
+                }
+                return { w: 200, h: 100 };
+            }
+
+            function getInitialCenter() {
+                if (!previewCanvas.width) return { x: 100, y: 100 };
+                const w = previewCanvas.width, h = previewCanvas.height;
+                const margin = 0.1;
+                const mx = w * margin, my = h * margin;
+                const base = getBaseWatermarkSize();
+                const bw = base.w * wmScale, bh = base.h * wmScale;
+                switch (selectedPosition) {
+                    case 'top-left': return { x: mx + bw/2, y: my + bh/2 };
+                    case 'top-center': return { x: w/2, y: my + bh/2 };
+                    case 'top-right': return { x: w - mx - bw/2, y: my + bh/2 };
+                    case 'middle-left': return { x: mx + bw/2, y: h/2 };
+                    case 'middle-center': return { x: w/2, y: h/2 };
+                    case 'middle-right': return { x: w - mx - bw/2, y: h/2 };
+                    case 'bottom-left': return { x: mx + bw/2, y: h - my - bh/2 };
+                    case 'bottom-center': return { x: w/2, y: h - my - bh/2 };
+                    case 'bottom-right': return { x: w - mx - bw/2, y: h - my - bh/2 };
+                    default: return { x: w/2, y: h/2 };
+                }
+            }
+
+            function applyPositionPreset() {
+                const center = getInitialCenter();
+                wmCenterX = center.x;
+                wmCenterY = center.y;
+                wmScale = parseFloat(scaleSlider.value) / 100;
+                wmRotation = parseFloat(rotationInput.value) || 0;
+            }
+
+            // ---------- Draw preview ----------
+            async function drawPreview() {
+                if (!pdfDocForPreview) {
+                    // If pdf.js not available, show placeholder but keep canvas hidden
+                    previewCanvas.style.display = 'none';
+                    previewPlaceholder.style.display = 'flex';
+                    previewPlaceholder.innerHTML = `<i data-lucide="alert-triangle" style="width:32px;height:32px;margin-bottom:8px;color:var(--text-muted);"></i><span>PDF preview not available (pdf.js failed to load).<br>You can still add a watermark and download.</span>`;
+                    initIcons();
+                    return;
+                }
+                if (currentPreviewPage < 1 || currentPreviewPage > totalPages) currentPreviewPage = 1;
+                try {
+                    // Cancel any pending draw
+                    if (renderRequestId) cancelAnimationFrame(renderRequestId);
+
+                    const page = await pdfDocForPreview.getPage(currentPreviewPage);
+                    const viewport = page.getViewport({ scale: 1.5 });
+                    previewCanvas.width = viewport.width;
+                    previewCanvas.height = viewport.height;
+                    previewCanvas.style.display = 'block';
+                    previewPlaceholder.style.display = 'none';
+                    previewToolbar.style.display = 'flex';
+
+                    const ctx = previewCanvas.getContext('2d');
+                    await page.render({ canvasContext: ctx, viewport }).promise;
+
+                    const type = watermarkType.value;
+                    const opacity = type === 'text' ? parseInt(textOpacity.value)/100 : parseInt(imageOpacity.value)/100;
+                    const base = getBaseWatermarkSize();
+                    const bw = base.w * wmScale, bh = base.h * wmScale;
+
+                    ctx.save();
+                    ctx.globalAlpha = opacity;
+                    ctx.translate(wmCenterX, wmCenterY);
+                    ctx.rotate(wmRotation * Math.PI / 180);
+
+                    if (type === 'text') {
+                        const text = watermarkText.value || 'CONFIDENTIAL';
+                        const color = textColor.value;
+                        ctx.fillStyle = color;
+                        ctx.font = `${48 * wmScale}px Arial, sans-serif`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(text, 0, 0);
+                    } else if (type === 'image' && watermarkImageObj) {
+                        ctx.drawImage(watermarkImageObj, -bw/2, -bh/2, bw, bh);
+                    }
+
+                    ctx.restore();
+                    ctx.save();
+                    ctx.translate(wmCenterX, wmCenterY);
+                    ctx.rotate(wmRotation * Math.PI / 180);
+                    ctx.strokeStyle = '#22c55e';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([6, 4]);
+                    ctx.strokeRect(-bw/2, -bh/2, bw, bh);
+                    ctx.setLineDash([]);
+                    ctx.fillStyle = '#22c55e';
+                    ctx.beginPath();
+                    ctx.arc(bw/2, bh/2, handleRadius, 0, Math.PI*2);
+                    ctx.fill();
+                    ctx.strokeStyle = 'white';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    ctx.restore();
+
+                    currentPageLabel.textContent = currentPreviewPage;
+                    totalPagesLabel.textContent = totalPages;
+                    prevPageBtn.disabled = currentPreviewPage <= 1;
+                    nextPageBtn.disabled = currentPreviewPage >= totalPages;
+                } catch (e) {
+                    console.warn('Preview render error:', e);
+                    previewCanvas.style.display = 'none';
+                    previewPlaceholder.style.display = 'flex';
+                    previewPlaceholder.innerHTML = `<i data-lucide="alert-triangle" style="width:32px;height:32px;margin-bottom:8px;"></i><span>Preview could not be rendered.<br>You can still download the watermarked PDF.</span>`;
+                    initIcons();
+                }
+            }
+
+            function redrawPreview() {
+                // Always attempt to draw; if pdfDocForPreview is null, placeholder is shown.
+                drawPreview();
+            }
+
+            // Page navigation
+            prevPageBtn.addEventListener('click', () => {
+                if (currentPreviewPage > 1) { currentPreviewPage--; redrawPreview(); }
+            });
+            nextPageBtn.addEventListener('click', () => {
+                if (currentPreviewPage < totalPages) { currentPreviewPage++; redrawPreview(); }
+            });
+
+            // Position picker
+            posBtns.forEach(btn => btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const pos = btn.dataset.pos;
+                selectedPosition = pos;
+                posBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                positionLabel.textContent = positionNames[pos];
+                applyPositionPreset();
+                redrawPreview();
+            }));
+
+            // Type toggle
+            watermarkType.addEventListener('change', () => {
+                textSettings.style.display = watermarkType.value === 'text' ? 'block' : 'none';
+                imageSettings.style.display = watermarkType.value === 'image' ? 'block' : 'none';
+                redrawPreview();
+            });
+
+            // Sliders/inputs (preserve position)
+            textOpacity.addEventListener('input', () => { textOpacityValue.textContent = textOpacity.value+'%'; redrawPreview(); });
+            imageOpacity.addEventListener('input', () => { imageOpacityValue.textContent = imageOpacity.value+'%'; redrawPreview(); });
+            scaleSlider.addEventListener('input', () => { scaleValue.textContent = scaleSlider.value+'%'; wmScale = parseFloat(scaleSlider.value)/100; redrawPreview(); });
+            rotationInput.addEventListener('input', () => { wmRotation = parseFloat(rotationInput.value) || 0; redrawPreview(); });
+            [watermarkText, textColor].forEach(el => el.addEventListener('input', redrawPreview));
+            skipFirstPage.addEventListener('change', redrawPreview);
+
+            // ---------- Drag & resize on canvas ----------
+            previewCanvas.addEventListener('mousedown', onMouseDown);
+            previewCanvas.addEventListener('mousemove', onMouseMove);
+            previewCanvas.addEventListener('mouseup', onMouseUp);
+            previewCanvas.addEventListener('mouseleave', onMouseUp);
+            previewCanvas.addEventListener('touchstart', onTouchStart, { passive: false });
+            previewCanvas.addEventListener('touchmove', onTouchMove, { passive: false });
+            previewCanvas.addEventListener('touchend', onMouseUp);
+
+            function getCanvasCoords(e) {
+                const rect = previewCanvas.getBoundingClientRect();
+                const scaleX = previewCanvas.width / rect.width;
+                const scaleY = previewCanvas.height / rect.height;
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
+            }
+
+            function hitTestHandle(px, py) {
+                const base = getBaseWatermarkSize();
+                const bw = base.w * wmScale, bh = base.h * wmScale;
+                const angle = wmRotation * Math.PI / 180;
+                const dx = px - wmCenterX, dy = py - wmCenterY;
+                const localX = dx * Math.cos(-angle) - dy * Math.sin(-angle);
+                const localY = dx * Math.sin(-angle) + dy * Math.cos(-angle);
+                return Math.hypot(localX - bw/2, localY - bh/2) <= handleRadius + 4;
+            }
+
+            function hitTestBody(px, py) {
+                const base = getBaseWatermarkSize();
+                const bw = base.w * wmScale, bh = base.h * wmScale;
+                const angle = wmRotation * Math.PI / 180;
+                const dx = px - wmCenterX, dy = py - wmCenterY;
+                const localX = dx * Math.cos(-angle) - dy * Math.sin(-angle);
+                const localY = dx * Math.sin(-angle) + dy * Math.cos(-angle);
+                return Math.abs(localX) <= bw/2 && Math.abs(localY) <= bh/2;
+            }
+
+            function onMouseDown(e) {
+                if (!pdfDocForPreview) return;
+                const coords = getCanvasCoords(e);
+                if (hitTestHandle(coords.x, coords.y)) {
+                    isResizing = true;
+                    dragStart = { x: coords.x, y: coords.y };
+                } else if (hitTestBody(coords.x, coords.y)) {
+                    isDragging = true;
+                    dragStart = { x: coords.x - wmCenterX, y: coords.y - wmCenterY };
+                }
+                if (isDragging || isResizing) {
+                    e.preventDefault();
+                    previewCanvas.style.cursor = isResizing ? 'nwse-resize' : 'grabbing';
+                }
+            }
+
+            function onMouseMove(e) {
+                if (!isDragging && !isResizing) {
+                    if (pdfDocForPreview) {
+                        const coords = getCanvasCoords(e);
+                        previewCanvas.style.cursor = hitTestHandle(coords.x, coords.y) ? 'nwse-resize' : (hitTestBody(coords.x, coords.y) ? 'grab' : 'default');
+                    }
+                    return;
+                }
+                const coords = getCanvasCoords(e);
+                if (isDragging) {
+                    wmCenterX = coords.x - dragStart.x;
+                    wmCenterY = coords.y - dragStart.y;
+                } else if (isResizing) {
+                    const base = getBaseWatermarkSize();
+                    const angle = wmRotation * Math.PI / 180;
+                    const dx = coords.x - wmCenterX, dy = coords.y - wmCenterY;
+                    const localX = dx * Math.cos(-angle) - dy * Math.sin(-angle);
+                    const newScale = Math.max(0.1, (localX * 2) / base.w);
+                    wmScale = newScale;
+                    scaleSlider.value = Math.round(newScale * 100);
+                    scaleValue.textContent = scaleSlider.value + '%';
+                }
+                drawPreview();
+                e.preventDefault();
+            }
+
+            function onMouseUp(e) {
+                isDragging = false;
+                isResizing = false;
+                previewCanvas.style.cursor = 'default';
+            }
+
+            function onTouchStart(e) {
+                if (!pdfDocForPreview) return;
+                e.preventDefault();
+                const coords = getCanvasCoords(e);
+                if (hitTestHandle(coords.x, coords.y)) {
+                    isResizing = true;
+                    dragStart = { x: coords.x, y: coords.y };
+                } else if (hitTestBody(coords.x, coords.y)) {
+                    isDragging = true;
+                    dragStart = { x: coords.x - wmCenterX, y: coords.y - wmCenterY };
+                }
+            }
+
+            function onTouchMove(e) {
+                if (!isDragging && !isResizing) return;
+                e.preventDefault();
+                const coords = getCanvasCoords(e);
+                if (isDragging) {
+                    wmCenterX = coords.x - dragStart.x;
+                    wmCenterY = coords.y - dragStart.y;
+                } else if (isResizing) {
+                    const base = getBaseWatermarkSize();
+                    const angle = wmRotation * Math.PI / 180;
+                    const dx = coords.x - wmCenterX, dy = coords.y - wmCenterY;
+                    const localX = dx * Math.cos(-angle) - dy * Math.sin(-angle);
+                    const newScale = Math.max(0.1, (localX * 2) / base.w);
+                    wmScale = newScale;
+                    scaleSlider.value = Math.round(newScale * 100);
+                    scaleValue.textContent = scaleSlider.value + '%';
+                }
+                drawPreview();
+            }
+
+            // ---------- File upload ----------
+            dropzone.addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
+            fileInput.addEventListener('change', () => { if (fileInput.files.length) handlePdfFile(fileInput.files[0]); });
+            dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.style.borderColor = 'var(--primary)'; });
+            dropzone.addEventListener('dragleave', () => { dropzone.style.borderColor = 'var(--input-border)'; });
+            dropzone.addEventListener('drop', e => {
+                e.preventDefault();
+                dropzone.style.borderColor = 'var(--input-border)';
+                const files = e.dataTransfer.files;
+                if (files.length && files[0].type === 'application/pdf') {
+                    fileInput.files = files;
+                    handlePdfFile(files[0]);
+                } else showToast('Drop a PDF file.', 'error');
+            });
+
+            async function handlePdfFile(file) {
+                dropzone.style.opacity = '0.6'; dropzone.style.pointerEvents = 'none';
+                try {
+                    pdfFileName = file.name;
+                    const arrayBuffer = await file.arrayBuffer();
+                    pdfBytes = new Uint8Array(arrayBuffer);
+                    const pdfDoc = await PDFLib.PDFDocument.load(pdfBytes);
+                    totalPages = pdfDoc.getPageCount();
+                    pageCountDisplay.textContent = `(${totalPages} page${totalPages!==1?'s':''})`;
+
+                    // Attempt to load pdf.js preview
+                    pdfDocForPreview = null;
+                    if (typeof pdfjsLib !== 'undefined') {
+                        try {
+                            pdfDocForPreview = await pdfjsLib.getDocument({ data: arrayBuffer.slice(0) }).promise;
+                        } catch (e) {
+                            console.warn('pdf.js failed to load preview:', e);
+                            showToast('⚠️ PDF preview unavailable (pdf.js blocked). Watermarking still works.', 'error');
+                        }
+                    } else {
+                        showToast('⚠️ pdf.js not loaded. Preview disabled, but you can still watermark.', 'error');
+                    }
+
+                    dropzone.style.display = 'none';
+                    fileInfo.style.display = 'flex';
+                    fileNameDisplay.textContent = file.name;
+                    downloadBtn.disabled = false;
+                    currentPreviewPage = 1;
+                    applyPositionPreset();
+                    redrawPreview();
+                } catch (err) {
+                    showToast('Failed to read PDF.', 'error');
+                } finally {
+                    dropzone.style.opacity = '1';
+                    dropzone.style.pointerEvents = 'auto';
+                }
+            }
+
+            removeFileBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                pdfBytes = null; totalPages = 0; pdfDocForPreview = null;
+                dropzone.style.display = 'block'; fileInfo.style.display = 'none';
+                downloadBtn.disabled = true;
+                previewCanvas.style.display = 'none';
+                previewPlaceholder.style.display = 'flex';
+                previewPlaceholder.innerHTML = `<i data-lucide="file-search" style="width:32px;height:32px;margin-bottom:8px;"></i><span>Upload a PDF to preview pages</span>`;
+                previewToolbar.style.display = 'none';
+                initIcons();
+            });
+
+            // Upload watermark image
+            imageDropzone.addEventListener('click', (e) => { e.stopPropagation(); imageInput.click(); });
+            imageInput.addEventListener('change', () => { if (imageInput.files.length) handleWatermarkImage(imageInput.files[0]); });
+            imageDropzone.addEventListener('dragover', e => { e.preventDefault(); imageDropzone.style.borderColor = 'var(--primary)'; });
+            imageDropzone.addEventListener('dragleave', () => { imageDropzone.style.borderColor = 'var(--input-border)'; });
+            imageDropzone.addEventListener('drop', e => {
+                e.preventDefault();
+                imageDropzone.style.borderColor = 'var(--input-border)';
+                const files = e.dataTransfer.files;
+                if (files.length && files[0].type.startsWith('image/')) {
+                    imageInput.files = files;
+                    handleWatermarkImage(files[0]);
+                }
+            });
+
+            function handleWatermarkImage(file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = async function() {
+                        watermarkImageObj = img;
+                        const canvas = document.createElement('canvas');
+                        canvas.width = img.width; canvas.height = img.height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0);
+                        const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+                        watermarkImageBytes = new Uint8Array(await blob.arrayBuffer());
+                        redrawPreview();
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+
+            // ---------- Download ----------
+            downloadBtn.addEventListener('click', async () => {
+                if (!pdfBytes) return;
+                processingOverlay.classList.add('active'); downloadBtn.disabled = true;
+                try {
+                    const pdfDoc = await PDFLib.PDFDocument.load(pdfBytes);
+                    const pages = pdfDoc.getPages();
+                    const type = watermarkType.value;
+                    const skipFirst = skipFirstPage.checked;
+                    let imageEmbed;
+                    if (type === 'image' && watermarkImageBytes) imageEmbed = await pdfDoc.embedPng(watermarkImageBytes);
+
+                    const canvasScale = 1.5;
+                    for (let i = 0; i < pages.length; i++) {
+                        if (skipFirst && i === 0) continue;
+                        const page = pages[i];
+                        const { width, height } = page.getSize();
+                        const pdfX = wmCenterX / canvasScale;
+                        const pdfY = height - (wmCenterY / canvasScale);
+                        const opacity = type === 'text' ? parseInt(textOpacity.value)/100 : parseInt(imageOpacity.value)/100;
+
+                        if (type === 'text') {
+                            const text = watermarkText.value || 'CONFIDENTIAL';
+                            const color = textColor.value;
+                            const r = parseInt(color.slice(1,3),16), g = parseInt(color.slice(3,5),16), b = parseInt(color.slice(5,7),16);
+                            const font = await pdfDoc.embedFont(PDFLib.StandardFonts.Helvetica);
+                            page.drawText(text, {
+                                x: pdfX, y: pdfY,
+                                size: 48 * wmScale,
+                                font,
+                                color: PDFLib.rgb(r/255, g/255, b/255),
+                                opacity,
+                                rotate: PDFLib.degrees(wmRotation),
+                            });
+                        } else if (type === 'image' && imageEmbed) {
+                            const dims = imageEmbed.scale(wmScale);
+                            page.drawImage(imageEmbed, {
+                                x: pdfX - dims.width/2,
+                                y: pdfY - dims.height/2,
+                                width: dims.width,
+                                height: dims.height,
+                                opacity,
+                                rotate: PDFLib.degrees(wmRotation),
+                            });
+                        }
+                    }
+                    const outBytes = await pdfDoc.save();
+                    const blob = new Blob([outBytes], { type: 'application/pdf' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = pdfFileName.replace(/\.pdf$/i, '') + '-watermarked.pdf';
+                    a.click(); URL.revokeObjectURL(url);
+                    showToast('✅ Watermark applied!', 'success');
+                } catch(e) { console.error(e); showToast('❌ Error', 'error'); }
+                finally { processingOverlay.classList.remove('active'); downloadBtn.disabled = false; }
+            });
+
+            function showToast(msg, type) {
+                toast.textContent = msg;
+                toast.className = 'toast '+(type||'')+' show';
+                setTimeout(() => toast.classList.remove('show'), 2600);
+            }
+
+            initIcons();
+            applyPositionPreset();
+        })();
+    </script>
+</body>
+</html>

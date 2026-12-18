@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Jessa Tools</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest">
+    </script>
+
+    <style>
+        /* Modern CSS Reset & Variables */
+        :root {
+            --primary: #22c55e;
+            --primary-hover: #16a34a;
+            --primary-glow: rgba(34, 197, 94, 0.25);
+            --bg: #f8fafc;
+            --text: #0f172a;
+            --text-muted: #64748b;
+            --card: #ffffff;
+            --card-border: #e2e8f0;
+            --card-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+            --nav-bg: rgba(255, 255, 255, 0.8);
+            --input-bg: #ffffff;
+        }
+
+        body.dark {
+            --bg: #020617;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --card: #1e293b;
+            --card-border: #334155;
+            --card-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+            /* Dark mode navbar blends into background */
+            --nav-bg: #020617; 
+            --input-bg: #0f172a;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            transition: background 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* ---------- SPLASH SCREEN ---------- */
+        #splashScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #22c55e;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            transition: opacity 0.6s ease-out;
+            pointer-events: all;
+        }
+
+        #splashScreen.hidden-splash {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        #splashScreen .splash-icon {
+            color: white;
+            width: 80px;
+            height: 80px;
+        }
+
+        #splashScreen .splash-text {
+            color: white;
+            font-size: 2.8rem;
+            font-weight: 800;
+            margin-top: 6px;
+            letter-spacing: -0.5px;
+        }
+
+        /* ---------------------------------------- */
+
+        /* Navbar - Glassmorphism */
+        .navbar {
+            position: sticky;
+            top: 0;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            background: var(--nav-bg);
+            border-bottom: 1px solid var(--card-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.25rem 8%;
+            z-index: 1000;
+        }
+
+        /* Hide the navbar bar visuals in dark mode so it blends completely */
+        body.dark .navbar {
+            border-bottom: none;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--primary);
+            letter-spacing: -0.5px;
+        }
+
+        /* Direct Theme Toggle Button */
+        .icon-btn {
+            background: var(--card);
+            width: 42px;
+            height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            cursor: pointer;
+            border: 1px solid var(--card-border);
+            transition: all 0.3s ease;
+            box-shadow: var(--card-shadow);
+            color: var(--text);
+        }
+
+        .icon-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        /* Hero Section */
+        .hero {
+            text-align: center;
+            padding: 80px 24px 40px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .hero h1 {
+            font-size: clamp(2.5rem, 5vw, 3.75rem);
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            line-height: 1.1;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.15em;
+        }
+
+        /* Static text stays in place */
+        .static-text {
+            white-space: nowrap;
+        }
+
+        /* Dynamic word container - fixed width prevents layout shift */
+        .word-wrapper {
+            display: inline-block;
+            min-width: 200px;
+            text-align: left;
+        }
+
+        .hero h1 .highlight {
+            background: linear-gradient(135deg, var(--primary), #4ade80);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Cursor blink animation */
+        .cursor-blink {
+            display: inline-block;
+            width: 3px;
+            height: 1em;
+            background: var(--primary);
+            margin-left: 2px;
+            vertical-align: text-bottom;
+            animation: blink 0.7s step-end infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        .hero p {
+            font-size: 1.125rem;
+            color: var(--text-muted);
+            max-width: 600px;
+            margin: 0 auto 40px;
+        }
+
+        /* MODERN SEARCH BAR - Green Rounding & Glow */
+        .search-wrapper {
+            max-width: 580px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .search-container input {
+            width: 100%;
+            padding: 18px 28px;
+            padding-right: 60px;
+            border-radius: 9999px;
+            border: 2px solid var(--primary);
+            background: var(--input-bg);
+            color: var(--text);
+            font-size: 1.05rem;
+            font-weight: 500;
+            outline: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px var(--primary-glow);
+        }
+
+        .search-container input:focus {
+            box-shadow: 0 0 0 5px var(--primary-glow), 0 8px 20px rgba(0, 0, 0, 0.1);
+            transform: scale(1.01);
+        }
+
+        .clear-search {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--card-border);
+            border: none;
+            border-radius: 50%;
+            width: 34px;
+            height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--text-muted);
+            opacity: 0;
+            transition: all 0.2s;
+        }
+
+        .clear-search.visible {
+            opacity: 1;
+        }
+
+        /* Grid Layout */
+        .tools {
+            padding: 60px 8% 100px;
+            display: grid;
+            gap: 30px;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        .tool-link {
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .tool-card {
+            background: var(--card);
+            padding: 40px 30px;
+            border-radius: 24px;
+            border: 1px solid var(--card-border);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            height: 100%;
+            box-shadow: var(--card-shadow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tool-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--primary);
+        }
+
+        .icon-wrapper {
+            background: var(--primary-glow);
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 16px;
+            margin-bottom: 24px;
+            color: var(--primary);
+            transition: 0.3s;
+        }
+
+        .tool-card:hover .icon-wrapper {
+            background: var(--primary);
+            color: white;
+            transform: rotate(-5deg) scale(1.1);
+        }
+
+        .tool-card h3 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .tool-card p {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 60px 24px;
+            font-size: 0.9rem;
+            border-top: 1px solid var(--card-border);
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .footer span {
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        .tools-counter {
+            margin-top: 25px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--primary);
+            background: var(--primary-glow);
+            padding: 8px 20px;
+            border-radius: 100px;
+            display: inline-block;
+        }
+
+        @media (max-width: 768px) {
+            .navbar {
+                padding: 1rem 5%;
+            }
+            .tools {
+                grid-template-columns: 1fr;
+                padding-top: 20px;
+            }
+            .hero h1 {
+                font-size: 2.25rem;
+            }
+            .word-wrapper {
+                min-width: 150px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .word-wrapper {
+                min-width: 120px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ========== SPLASH SCREEN ========== -->
+    <div id="splashScreen">
+        <i data-lucide="layout-template" class="splash-icon"></i>
+        <div class="splash-text">Jessa Tools</div>
+    </div>
+    <!-- ========================================== -->
+
+    <!-- ========== NAVBAR ========== -->
+    <nav class="navbar">
+        <div class="logo"><i data-lucide="layout-template"></i> Jessa Tools</div>
+        <!-- Direct Theme Toggle Icon -->
+        <div class="icon-btn" onclick="toggleMode()" title="Toggle theme">
+            <i data-lucide="moon" id="theme-icon"></i>
+        </div>
+    </nav>
+
+    <header class="hero">
+        <h1>
+            <span class="static-text">Make Your Life</span>
+            <span class="word-wrapper">
+                <span class="highlight" id="typewriter-text"></span>
+                <span class="cursor-blink"></span>
+            </span>
+        </h1>
+        <p>"Digital Life, Let's Go" Digital nga Kinabuhi, Gipasimple.</p>
+
+        <div class="search-wrapper">
+            <div class="search-container">
+                <input type="text" id="toolSearch" placeholder="Search for tools or categories...">
+                <button class="clear-search" id="clearSearchBtn"><i data-lucide="x"></i></button>
+            </div>
+        </div>
+
+        <div id="toolsCounter" class="tools-counter">✨ 6 categories available</div>
+    </header>
+
+    <main class="tools" id="toolsGrid">
+        <a href="pdf.html" class="tool-link">
+            <div class="tool-card">
+                <div class="icon-wrapper"><i data-lucide="file-text"></i></div>
+                <h3>PDF Tools</h3>
+                <p>Professional tools to merge, split, compress, and edit your PDF documents effortlessly.</p>
+            </div>
+        </a>
+
+        <a href="scan-codes.html" class="tool-link">
+            <div class="tool-card">
+                <div class="icon-wrapper"><i data-lucide="qr-code"></i></div>
+                <h3>Scan Codes</h3>
+                <p>Create and customize high quality Barcodes and QR Codes for your business or personal use.</p>
+            </div>
+        </a>
+
+        <a href="image.html" class="tool-link">
+            <div class="tool-card">
+                <div class="icon-wrapper"><i data-lucide="image"></i></div>
+                <h3>Image Tools</h3>
+                <p>Image tools to accomplish your tasks, Digital life made easy</p>
+            </div>
+        </a>
+
+        <a href="analytics.html" class="tool-link">
+            <div class="tool-card">
+                <div class="icon-wrapper"><i data-lucide="bar-chart-3"></i></div>
+                <h3>Analytics Tools</h3>
+                <p>Illustrate your data with analytic tools.</p>
+            </div>
+        </a>
+
+        <a href="unit-convertor-tools.html" class="tool-link">
+            <div class="tool-card">
+                <div class="icon-wrapper"><i data-lucide="ruler"></i></div>
+                <h3>Unit Conversion Tools</h3>
+                <p>Convert different units using the unit conversion tools.</p>
+            </div>
+        </a>
+
+        <a href="plan-tools.html" class="tool-link">
+            <div class="tool-card">
+                <div class="icon-wrapper"><i data-lucide="calendar"></i></div>
+                <h3>Plan Tools</h3>
+                <p>Plan everything using digital tools, Digital life made easy.</p>
+            </div>
+        </a>
+    </main>
+
+    <footer class="footer">
+        <p>© 2026 Jessa Tools · Developed by <span>Jessa Mae & Muwonge Derrick</span></p>
+    </footer>
+
+    <script>
+        function initIcons() {
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        // ---------- THEME MANAGEMENT ----------
+        function initTheme() {
+            const saved = localStorage.getItem('jessa_theme');
+            if (saved === 'dark') { applyTheme(true); return; }
+            if (saved === 'light') { applyTheme(false); return; }
+            const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            applyTheme(isDark);
+        }
+
+        function toggleMode() {
+            const isCurrentlyDark = document.body.classList.contains('dark');
+            applyTheme(!isCurrentlyDark);
+        }
+
+        function applyTheme(isDark) {
+            const body = document.body;
+            const topIcon = document.getElementById("theme-icon");
+
+            if (isDark) {
+                body.classList.add('dark');
+                if (topIcon) topIcon.setAttribute("data-lucide", "sun");
+            } else {
+                body.classList.remove('dark');
+                if (topIcon) topIcon.setAttribute("data-lucide", "moon");
+            }
+            localStorage.setItem('jessa_theme', isDark ? 'dark' : 'light');
+            initIcons();
+        }
+
+        initTheme();
+
+        // ---------- SEARCH LOGIC ----------
+        const searchInput = document.getElementById('toolSearch');
+        const clearBtn = document.getElementById('clearSearchBtn');
+        const toolsGrid = document.getElementById('toolsGrid');
+        const counterSpan = document.getElementById('toolsCounter');
+        let allTools = [];
+
+        function filterTools() {
+            const query = searchInput.value.trim().toLowerCase();
+            let visibleCount = 0;
+
+            allTools.forEach(tool => {
+                const title = tool.querySelector('h3').innerText.toLowerCase();
+                const desc = tool.querySelector('p').innerText.toLowerCase();
+
+                if (title.includes(query) || desc.includes(query)) {
+                    tool.style.display = 'block';
+                    visibleCount++;
+                } else {
+                    tool.style.display = 'none';
+                }
+            });
+
+            if (query === '') {
+                counterSpan.innerHTML = `✨ ${allTools.length} categories available`;
+                clearBtn.classList.remove('visible');
+            } else {
+                counterSpan.innerHTML = visibleCount > 0 ? `🔍 Found ${visibleCount} results` :
+                    `❌ No tools found`;
+                clearBtn.classList.add('visible');
+            }
+        }
+
+        // ---------- TYPEWRITER EFFECT ----------
+        const words = ['Simple', 'Good', 'Easy', 'Better', 'Smart'];
+        let wordIndex = 0;
+        let charIndex = 0;
+        let isDeleting = false;
+        const typewriterElement = document.getElementById('typewriter-text');
+        const typingSpeed = 120;
+        const deletingSpeed = 80;
+        const pauseBeforeDelete = 1000;
+        const pauseBeforeNext = 400;
+
+        function typeWriter() {
+            const currentWord = words[wordIndex];
+            let displayText = '';
+
+            if (!isDeleting) {
+                displayText = currentWord.substring(0, charIndex + 1);
+                charIndex++;
+                typewriterElement.textContent = displayText;
+
+                if (charIndex === currentWord.length) {
+                    isDeleting = true;
+                    setTimeout(typeWriter, pauseBeforeDelete);
+                    return;
+                }
+                setTimeout(typeWriter, typingSpeed);
+            } else {
+                displayText = currentWord.substring(0, charIndex - 1);
+                charIndex--;
+                typewriterElement.textContent = displayText;
+
+                if (charIndex === 0) {
+                    isDeleting = false;
+                    wordIndex = (wordIndex + 1) % words.length;
+                    setTimeout(typeWriter, pauseBeforeNext);
+                    return;
+                }
+                setTimeout(typeWriter, deletingSpeed);
+            }
+        }
+
+        // ---------- DOM READY ----------
+        document.addEventListener('DOMContentLoaded', () => {
+            allTools = Array.from(document.querySelectorAll('.tool-link'));
+
+            searchInput.addEventListener('input', filterTools);
+            clearBtn.addEventListener('click', () => {
+                searchInput.value = '';
+                filterTools();
+                searchInput.focus();
+            });
+
+            initTheme();
+            initIcons();
+
+            setTimeout(typeWriter, 600);
+        });
+
+        // ---------- SPLASH SCREEN ----------
+        (function() {
+            const splash = document.getElementById('splashScreen');
+            if (!splash) return;
+
+            const SPLASH_KEY = 'jessaSplashShown';
+
+            if (sessionStorage.getItem(SPLASH_KEY)) {
+                splash.style.display = 'none';
+                return;
+            }
+
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+
+            setTimeout(() => {
+                splash.classList.add('hidden-splash');
+
+                splash.addEventListener('transitionend', function handler() {
+                    splash.style.display = 'none';
+                    splash.removeEventListener('transitionend', handler);
+                });
+
+                setTimeout(function() {
+                    splash.style.display = 'none';
+                }, 2800);
+
+                sessionStorage.setItem(SPLASH_KEY, 'true');
+            }, 2200);
+        })();
+    </script>
+
+</body>
+</html>

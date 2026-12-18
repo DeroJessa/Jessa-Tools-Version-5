@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Line Graph Maker · Jessa Tools</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text);
+      transition: background 0.3s ease, color 0.2s ease;
+      line-height: 1.5; min-height: 100vh;
+    }
+    :root {
+      --primary: #22c55e; --primary-dark: #16a34a; --primary-glow: rgba(34, 197, 94, 0.15);
+      --bg: #ffffff; --text: #0a0c12; --text-muted: #4b5563;
+      --card: #ffffff; --card-border: rgba(0, 0, 0, 0.05);
+      --card-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.05);
+      --navbar-bg: rgba(255, 255, 255, 0.85); --input-bg: #ffffff;
+    }
+    body.dark {
+      --bg: #0f172a; --text: #f1f5f9; --text-muted: #94a3b8;
+      --card: #1e293b; --card-border: #334155;
+      --navbar-bg: rgba(15, 23, 42, 0.9); --input-bg: #1e293b;
+    }
+    .navbar {
+      position: sticky; top: 0; backdrop-filter: blur(16px);
+      background: var(--navbar-bg); border-bottom: 1px solid var(--card-border);
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 5%; z-index: 100;
+    }
+    .logo { font-size: 1.5rem; font-weight: 800; display: flex; align-items: center; gap: 8px; color: var(--primary); }
+    .toggle {
+      background: var(--card); width: 40px; height: 40px; display: flex;
+      align-items: center; justify-content: center; border-radius: 40px;
+      cursor: pointer; border: 1px solid var(--card-border);
+    }
+    .container { max-width: 1000px; margin: 30px auto; padding: 0 16px; }
+    .tool-header { text-align: center; margin-bottom: 24px; }
+    .tool-header h1 { font-size: 2.2rem; font-weight: 800; color: var(--primary); }
+    .card {
+      background: var(--card); border-radius: 28px; border: 2px solid var(--primary);
+      padding: clamp(16px, 4vw, 28px); box-shadow: var(--card-shadow);
+    }
+    .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+    .input-group label { display: block; margin-bottom: 5px; font-weight: 500; color: var(--text-muted); font-size: 0.85rem; }
+    .input-group input {
+      width: 100%; padding: 10px; border-radius: 12px; border: 1.5px solid var(--card-border);
+      background: var(--input-bg); color: var(--text); outline: none;
+    }
+    .data-rows { max-height: 250px; overflow-y: auto; margin-bottom: 15px; border: 1px solid var(--card-border); padding: 10px; border-radius: 15px; }
+    .data-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .data-row input { flex: 1; padding: 8px; border-radius: 8px; border: 1.5px solid var(--card-border); background: var(--input-bg); color: var(--text); }
+    .btn-action {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white; padding: 12px 24px; border-radius: 50px; font-weight: 600; border: none; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 8px; transition: 0.2s;
+    }
+    .btn-action:hover { transform: translateY(-2px); box-shadow: 0 8px 20px var(--primary-glow); }
+    .chart-output { margin-top: 30px; display: none; }
+    .canvas-wrapper { background: #ffffff; border-radius: 20px; padding: 20px; border: 2px solid var(--primary); }
+    canvas#lineChart { width: 100% !important; height: auto !important; }
+    .footer { text-align: center; margin-top: 40px; padding: 20px; color: var(--text-muted); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+
+<div class="navbar">
+  <div class="logo"><i data-lucide="layout-template"></i> Jessa Tools</div>
+  <div class="toggle" onclick="toggleMode()"><i data-lucide="moon" id="theme-icon"></i></div>
+</div>
+
+<div class="container">
+  <div class="tool-header">
+    <h1>Line Graph Maker</h1>
+    <p>Visualize data with custom line graph</p >
+  </div>
+
+  <div class="card">
+    <div class="input-grid">
+      <div class="input-group">
+        <label>Main Title</label>
+        <input type="text" id="chartTitle" value="">
+      </div>
+      <div class="input-group">
+        <label>Filename</label>
+        <input type="text" id="filenameInput" value="">
+      </div>
+      <div class="input-group">
+        <label>X-Axis (Bottom Label)</label>
+        <input type="text" id="xAxisTitle" value="">
+      </div>
+      <div class="input-group">
+        <label>Y-Axis (Side Label)</label>
+        <input type="text" id="yAxisTitle" value="">
+      </div>
+    </div>
+
+    <div id="dataRowsContainer" class="data-rows"></div>
+    
+    <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+      <button class="btn-action" style="padding: 8px 16px; font-size: 0.8rem;" id="addRowBtn"><i data-lucide="plus"></i> Add Data Point</button>
+      <button class="btn-action" id="generateBtn"><i data-lucide="refresh-cw"></i> Generate Graph</button>
+    </div>
+
+    <div id="chartOutput" class="chart-output">
+      <div class="canvas-wrapper"><canvas id="lineChart"></canvas></div>
+      <div style="display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap;">
+        <button class="btn-action" id="downloadPngBtn"><i data-lucide="image"></i> Save PNG</button>
+        <button class="btn-action" id="downloadPdfBtn"><i data-lucide="file-text"></i> Save PDF</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">© 2026 Jessa Tools · Designed by <span>Jessa Mae & Muwonge Derrick</span></div>
+
+<script>
+  (function(){
+    function initIcons() { if (typeof lucide !== 'undefined') lucide.createIcons(); }
+    function setTheme(theme) {
+      const body = document.body;
+      const icon = document.getElementById("theme-icon");
+      if (theme === 'dark') { body.classList.add('dark'); icon.setAttribute("data-lucide", "sun"); }
+      else { body.classList.remove('remove'); body.classList.remove('dark'); icon.setAttribute("data-lucide", "moon"); }
+      localStorage.setItem('jessa_theme', theme);
+      initIcons();
+    }
+    window.toggleMode = function() { setTheme(document.body.classList.contains('dark') ? 'light' : 'dark'); };
+    setTheme(localStorage.getItem('jessa_theme') || 'light');
+
+    const canvas = document.getElementById('lineChart');
+    const ctx = canvas.getContext('2d');
+    let lineChart = null;
+
+    function createRow(label = "", value = "") {
+      const div = document.createElement('div');
+      div.className = 'data-row';
+      div.innerHTML = `
+        <input type="text" placeholder="X-Label" class="label-input" value="${label}">
+        <input type="number" placeholder="Y-Value" class="value-input" value="${value}">
+        <button style="background:none; border:none; cursor:pointer; color:#ef4444;" class="delete-btn"><i data-lucide="trash-2"></i></button>
+      `;
+      div.querySelector('.delete-btn').onclick = () => { if(document.querySelectorAll('.data-row').length > 1) div.remove(); };
+      document.getElementById('dataRowsContainer').appendChild(div);
+      initIcons();
+    }
+
+    createRow("", ""); createRow("", ""); createRow("", "");
+
+    document.getElementById('addRowBtn').onclick = () => createRow("", "");
+
+    document.getElementById('generateBtn').onclick = () => {
+      document.getElementById('chartOutput').style.display = 'block';
+      if(lineChart) lineChart.destroy();
+      
+      const labels = Array.from(document.querySelectorAll('.label-input')).map(input => input.value);
+      const values = Array.from(document.querySelectorAll('.value-input')).map(input => input.value);
+
+      lineChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{ 
+            data: values, 
+            borderColor: '#22c55e', 
+            backgroundColor: 'rgba(34, 197, 94, 0.1)',
+            fill: true,
+            tension: 0.3,
+            pointBackgroundColor: '#16a34a',
+            pointRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false },
+            title: { display: true, text: document.getElementById('chartTitle').value, color: '#000000', font: { size: 18, weight: 'bold' } }
+          },
+          scales: {
+            y: { 
+              title: { display: true, text: document.getElementById('yAxisTitle').value, color: '#000000' },
+              ticks: { color: '#000000' }, grid: { color: 'rgba(0,0,0,0.1)' } 
+            },
+            x: { 
+              title: { display: true, text: document.getElementById('xAxisTitle').value, color: '#000000' },
+              ticks: { color: '#000000' }, grid: { color: 'rgba(0,0,0,0.05)' } 
+            }
+          }
+        }
+      });
+    };
+
+    function getSolidCanvas() {
+      const temp = document.createElement('canvas');
+      const tCtx = temp.getContext('2d');
+      temp.width = canvas.width; temp.height = canvas.height;
+      tCtx.fillStyle = "#ffffff";
+      tCtx.fillRect(0, 0, temp.width, temp.height);
+      tCtx.drawImage(canvas, 0, 0);
+      return temp;
+    }
+
+    document.getElementById('downloadPngBtn').onclick = () => {
+      const link = document.createElement('a');
+      link.download = document.getElementById('filenameInput').value + '.png';
+      link.href = getSolidCanvas().toDataURL('image/png');
+      link.click();
+    };
+
+    document.getElementById('downloadPdfBtn').onclick = () => {
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF('l', 'mm', 'a4');
+      pdf.addImage(getSolidCanvas().toDataURL('image/png'), 'PNG', 10, 10, 277, 150);
+      pdf.save(document.getElementById('filenameInput').value + '.pdf');
+    };
+  })();
+</script>
+</body>
+</html>

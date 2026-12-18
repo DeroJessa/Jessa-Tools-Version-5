@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ZIP Tool · Jessa Tools</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  transition: background 0.3s ease, color 0.2s ease;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+:root {
+  --primary: #22c55e;
+  --primary-soft: #4ade80;
+  --primary-glow: rgba(34, 197, 94, 0.15);
+  --primary-dark: #16a34a;
+  --bg: #ffffff;
+  --bg-soft: #fafcff;
+  --text: #0a0c12;
+  --text-muted: #4b5563;
+  --card: #ffffff;
+  --card-border: rgba(0, 0, 0, 0.05);
+  --card-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.02);
+  --icon-bg: #f0fdf4;
+  --dropzone-border: #cbd5e1;
+  --navbar-bg: rgba(255, 255, 255, 0.85);
+}
+body.dark {
+  --bg: #0f172a;
+  --bg-soft: #0f172a;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --card: #1e293b;
+  --card-border: #334155;
+  --card-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.4);
+  --icon-bg: #14532d;
+  --dropzone-border: #475569;
+  --navbar-bg: rgba(15, 23, 42, 0.9);
+}
+.navbar {
+  position: sticky; top: 0; backdrop-filter: blur(16px);
+  background: var(--navbar-bg); border-bottom: 1px solid var(--card-border);
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 16px 8%; z-index: 100;
+}
+.logo { font-size: 1.7rem; font-weight: 800; display: flex; align-items: center; gap: 10px; color: var(--primary); }
+.toggle {
+  background: var(--card); width: 44px; height: 44px; display: flex;
+  align-items: center; justify-content: center; border-radius: 40px;
+  cursor: pointer; border: 1px solid var(--card-border); transition: 0.25s;
+}
+.toggle:hover { background: var(--icon-bg); border-color: var(--primary); transform: scale(0.96); }
+.container { max-width: 900px; margin: 40px auto; padding: 0 20px; }
+.tool-header { text-align: center; margin-bottom: 32px; }
+.tool-header h1 { font-size: 2.2rem; font-weight: 800; color: var(--primary); margin-bottom: 8px; }
+.tool-header p { color: var(--text-muted); }
+.tab-bar { display: flex; gap: 16px; margin-bottom: 28px; justify-content: center; }
+.tab-btn {
+  background: var(--card); border: 1px solid var(--card-border);
+  padding: 12px 28px; border-radius: 60px; font-weight: 600; cursor: pointer;
+  transition: 0.2s; color: var(--text-muted); display: inline-flex; align-items: center; gap: 8px;
+}
+.tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 4px 12px var(--primary-glow); }
+.tab-btn:hover:not(.active) { background: var(--icon-bg); border-color: var(--primary); }
+.card {
+  background: var(--card); border-radius: 32px; border: 2px solid var(--primary);
+  padding: 32px; box-shadow: var(--card-shadow);
+}
+.dropzone {
+  border: 2px dashed var(--dropzone-border); border-radius: 24px; padding: 48px 24px;
+  text-align: center; cursor: pointer; transition: all 0.25s ease; margin-bottom: 24px;
+}
+.dropzone:hover { border-color: var(--primary); background: var(--icon-bg); }
+.upload-icon { width: 64px; height: 64px; color: var(--primary); margin-bottom: 16px; }
+.btn-action {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: white; padding: 12px 28px; border-radius: 60px; font-weight: 600;
+  border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+  margin-top: 20px; transition: 0.2s;
+}
+.btn-action:hover { transform: translateY(-2px); box-shadow: 0 8px 20px var(--primary-glow); }
+.btn-secondary {
+  background: var(--card-border); color: var(--text); border: none; padding: 8px 20px;
+  border-radius: 40px; cursor: pointer; font-weight: 500; transition: 0.2s;
+}
+.btn-secondary:hover { background: var(--text-muted); color: white; }
+.file-list { margin-top: 20px; max-height: 350px; overflow-y: auto; }
+.file-item {
+  display: flex; justify-content: space-between; align-items: center; padding: 12px;
+  background: var(--bg); border-radius: 16px; margin-bottom: 10px; border: 1px solid var(--card-border);
+}
+.file-name { font-weight: 500; word-break: break-word; }
+.file-size { font-size: 0.75rem; color: var(--text-muted); }
+.download-single {
+  background: var(--primary); color: white; border: none; padding: 6px 14px;
+  border-radius: 30px; cursor: pointer; font-size: 0.75rem; display: inline-flex;
+  align-items: center; gap: 5px;
+}
+.spinner {
+  width: 30px; height: 30px; border: 3px solid var(--card-border);
+  border-top: 3px solid var(--primary); border-radius: 50%; animation: spin 0.7s linear infinite;
+  margin: 20px auto;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.processing { text-align: center; padding: 20px; }
+.footer {
+  text-align: center; margin-top: 40px; padding: 24px; border-top: 1px solid var(--card-border);
+  color: var(--text-muted); font-size: 0.8rem;
+}
+.footer span { color: var(--primary); }
+.save-all-btn {
+  margin-top: 16px; background: var(--primary-soft); color: #0a0c12;
+  border: none; padding: 10px 22px; border-radius: 40px; font-weight: 600;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+}
+.filename-input-container {
+  margin: 16px 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.filename-input {
+  flex: 1;
+  padding: 12px 16px;
+  border-radius: 40px;
+  border: 1px solid var(--card-border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: 0.95rem;
+  outline: none;
+  transition: border 0.2s;
+}
+.filename-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-glow);
+}
+.filename-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+@media (max-width: 640px) {
+  .card { padding: 20px; }
+  .tab-btn { padding: 8px 20px; font-size: 0.9rem; }
+  .filename-input-container { flex-direction: column; align-items: stretch; }
+}
+.loading-text { font-size: 0.9rem; color: var(--text-muted); margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="navbar">
+  <div class="logo"><i data-lucide="layout-template"></i> Jessa Tools</div>
+  <div class="toggle" onclick="toggleMode()"><i data-lucide="moon" id="theme-icon"></i></div>
+</div>
+
+<div class="container">
+  <div class="tool-header">
+    <h1>ZIP Tool</h1>
+    <p>Compress files into ZIP or extract existing ZIP files. Paspas Ug Yano</p >
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" id="tabUnzipBtn"><i data-lucide="archive"></i> Unzip</button>
+    <button class="tab-btn" id="tabZipBtn"><i data-lucide="file-stack"></i> Zip</button>
+  </div>
+
+  <!-- Unzip Section -->
+  <div id="unzipSection" class="card">
+    <div class="dropzone" id="unzipDropzone">
+      <i data-lucide="upload" class="upload-icon"></i>
+      <p><strong>Upload ZIP file</strong> to extract contents</p >
+      <p style="font-size: 0.85rem;">or drag & drop here</p >
+      <button class="btn-action" id="unzipSelectBtn"><i data-lucide="folder-open"></i> Select ZIP</button>
+      <input type="file" id="unzipInput" accept=".zip" style="display: none;">
+    </div>
+    <div id="unzipResult" style="display: none;">
+      <h3 style="margin-bottom: 12px;"><i data-lucide="file-text"></i> Extracted files</h3>
+      <div id="unzipFileList" class="file-list"></div>
+          <div style="display: flex; gap: 12px; align-items: center; margin-top: 12px;">
+        <button id="unzipReset" class="btn-secondary">Clear & New</button>
+        <button id="saveAllExtractedBtn" class="save-all-btn"><i data-lucide="download"></i> Save All</button>
+      </div>
+    </div>
+    <div id="unzipProcessing" class="processing" style="display: none;">
+      <div class="spinner"></div>
+      <p>Extracting files...</p >
+    </div>
+  </div>
+
+  <!-- Zip Section -->
+  <div id="zipSection" class="card" style="display: none;">
+    <div class="dropzone" id="zipDropzone">
+      <i data-lucide="file-plus" class="upload-icon"></i>
+      <p><strong>Select files to compress</strong> into a ZIP archive</p >
+      <p style="font-size: 0.85rem;">or drag & drop files here</p >
+      <button class="btn-action" id="zipSelectBtn"><i data-lucide="plus"></i> Add Files</button>
+      <input type="file" id="zipInput" multiple style="display: none;">
+    </div>
+    <div id="zipFileListArea" style="display: none;">
+      <h3 style="margin-bottom: 12px;"><i data-lucide="list"></i> Files to compress</h3>
+      <div id="zipFileList" class="file-list"></div>
+      
+      <!-- Filename input for ZIP archive -->
+      <div class="filename-input-container">
+        <span class="filename-label"><i data-lucide="tag"></i> Archive name:</span>
+        <input type="text" id="zipFilenameInput" class="filename-input" placeholder="archive.zip" value="archive.zip">
+      </div>
+      
+      <div id="zipLoadingIndicator" style="display: none;" class="loading-text">
+        <i data-lucide="loader" style="width: 16px; height: 16px; animation: spin 1s linear infinite;"></i> Reading files...
+      </div>
+      <button id="createZipBtn" class="btn-action"><i data-lucide="archive"></i> Create ZIP</button>
+      <button id="zipReset" class="btn-secondary" style="margin-left: 12px;">Clear all</button>
+    </div>
+    <div id="zipProcessing" class="processing" style="display: none;">
+      <div class="spinner"></div>
+      <p>Creating ZIP archive...</p >
+    </div>
+    <div id="zipResult" style="display: none; text-align: center;">
+      <i data-lucide="check-circle" style="color: var(--primary); width: 48px; height: 48px; margin-bottom: 12px;"></i>
+      <p>✅ ZIP file ready! Download should start automatically.</p >
+      <a id="zipDownloadLink" class="btn-action" style="display: inline-flex; margin-top: 12px; text-decoration: none;"><i data-lucide="download"></i> Download ZIP again</a >
+      <button id="zipNewBtn" class="btn-secondary" style="margin-top: 16px;">New Archive</button>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  © 2026 Jessa Tools · Designed by <span>Jessa Mae & Muwonge Derrick</span> · 
+</div>
+
+<script>
+  (function(){
+    // ========== THEME ==========
+    function initIcons() { if (typeof lucide !== 'undefined') lucide.createIcons(); }
+    function setTheme(theme) {
+      const body = document.body;
+      const icon = document.getElementById("theme-icon");
+      if (theme === 'dark') {
+        body.classList.add('dark');
+        if (icon) icon.setAttribute("data-lucide", "sun");
+      } else {
+        body.classList.remove('dark');
+        if (icon) icon.setAttribute("data-lucide", "moon");
+      }
+      localStorage.setItem('jessa_theme', theme);
+      initIcons();
+    }
+    window.toggleMode = function() {
+      const isDark = document.body.classList.contains('dark');
+      setTheme(isDark ? 'light' : 'dark');
+    };
+    const savedTheme = localStorage.getItem('jessa_theme');
+    if (savedTheme === 'dark') setTheme('dark');
+    else if (savedTheme === 'light') setTheme('light');
+    else {
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      setTheme(prefersDark ? 'dark' : 'light');
+    }
+
+    // ========== TABS ==========
+    const tabUnzip = document.getElementById('tabUnzipBtn');
+    const tabZip = document.getElementById('tabZipBtn');
+    const unzipSection = document.getElementById('unzipSection');
+    const zipSection = document.getElementById('zipSection');
+    tabUnzip.addEventListener('click', () => {
+      tabUnzip.classList.add('active'); tabZip.classList.remove('active');
+      unzipSection.style.display = 'block'; zipSection.style.display = 'none';
+      initIcons();
+    });
+    tabZip.addEventListener('click', () => {
+      tabZip.classList.add('active'); tabUnzip.classList.remove('active');
+      unzipSection.style.display = 'none'; zipSection.style.display = 'block';
+      initIcons();
+    });
+
+    // ========== UNZIP ==========
+    const unzipDropzone = document.getElementById('unzipDropzone');
+    const unzipInput = document.getElementById('unzipInput');
+    const unzipSelectBtn = document.getElementById('unzipSelectBtn');
+    const unzipResultDiv = document.getElementById('unzipResult');
+    const unzipProcessing = document.getElementById('unzipProcessing');
+    const unzipFileListDiv = document.getElementById('unzipFileList');
+    const unzipReset = document.getElementById('unzipReset');
+    const saveAllExtractedBtn = document.getElementById('saveAllExtractedBtn');
+    let extractedBlobs = [];
+
+    function showUnzipProcessing() {
+      unzipDropzone.style.display = 'none'; unzipResultDiv.style.display = 'none';
+      unzipProcessing.style.display = 'block';
+    }
+    function showUnzipResult(filesArray) {
+      unzipProcessing.style.display = 'none'; unzipResultDiv.style.display = 'block';
+      unzipFileListDiv.innerHTML = ''; extractedBlobs = filesArray;
+      filesArray.forEach((file, index) => {
+        const item = document.createElement('div'); item.className = 'file-item';
+        item.innerHTML = `<div class="file-name">${escapeHtml(file.name)}</div>
+          <button class="download-single" data-index="${index}"><i data-lucide="download"></i> Save</button>`;
+        unzipFileListDiv.appendChild(item);
+      });
+      document.querySelectorAll('.download-single').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = btn.getAttribute('data-index');
+          const f = extractedBlobs[idx];
+          triggerDownload(f.url, f.name);
+        });
+      });
+      initIcons();
+    }
+    function resetUnzip() {
+      extractedBlobs.forEach(f => URL.revokeObjectURL(f.url));
+      extractedBlobs = []; unzipInput.value = '';
+      unzipDropzone.style.display = 'block'; unzipResultDiv.style.display = 'none';
+      unzipProcessing.style.display = 'none';
+    }
+    function triggerDownload(url, filename) {
+      const a = document.createElement('a'); a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    }
+    saveAllExtractedBtn.addEventListener('click', () => {
+      extractedBlobs.forEach((file, i) => setTimeout(() => triggerDownload(file.url, file.name), i * 300));
+    });
+    unzipSelectBtn.addEventListener('click', () => unzipInput.click());
+    unzipReset.addEventListener('click', resetUnzip);
+    unzipInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      if (!file.name.endsWith('.zip')) { alert('Please select a valid ZIP file.'); return; }
+      showUnzipProcessing();
+      try {
+        const zip = await JSZip.loadAsync(file);
+        const extracted = [];
+        for (const [filename, zipEntry] of Object.entries(zip.files)) {
+          if (zipEntry.dir) continue;
+          const blob = await zipEntry.async('blob');
+          const url = URL.createObjectURL(blob);
+          extracted.push({ name: filename, blob, url });
+        }
+        if (extracted.length === 0) throw new Error('ZIP file appears to be empty.');
+        showUnzipResult(extracted);
+      } catch (err) {
+        alert('Failed to extract ZIP: ' + err.message);
+        resetUnzip();
+      }
+    });
+    unzipDropzone.addEventListener('dragover', (e) => { e.preventDefault(); unzipDropzone.style.borderColor = 'var(--primary)'; });
+    unzipDropzone.addEventListener('dragleave', () => { unzipDropzone.style.borderColor = 'var(--dropzone-border)'; });
+    unzipDropzone.addEventListener('drop', (e) => {
+      e.preventDefault(); unzipDropzone.style.borderColor = 'var(--dropzone-border)';
+      const file = e.dataTransfer.files[0];
+      if (file && file.name.endsWith('.zip')) {
+        unzipInput.files = e.dataTransfer.files;
+        unzipInput.dispatchEvent(new Event('change'));
+      } else alert('Please drop a ZIP file.');
+    });
+
+    // ========== ZIP (with custom filename) ==========
+    const zipDropzone = document.getElementById('zipDropzone');
+    const zipInput = document.getElementById('zipInput');
+    const zipSelectBtn = document.getElementById('zipSelectBtn');
+    const zipFileListArea = document.getElementById('zipFileListArea');
+    const zipFileListDiv = document.getElementById('zipFileList');
+    const createZipBtn = document.getElementById('createZipBtn');
+    const zipReset = document.getElementById('zipReset');
+    const zipProcessing = document.getElementById('zipProcessing');
+    const zipResultDiv = document.getElementById('zipResult');
+    const zipDownloadLink = document.getElementById('zipDownloadLink');
+    const zipNewBtn = document.getElementById('zipNewBtn');
+    const zipLoadingIndicator = document.getElementById('zipLoadingIndicator');
+    const zipFilenameInput = document.getElementById('zipFilenameInput');
+
+    let selectedFilesData = []; // { name, size, arrayBuffer }
+    let currentZipBlobUrl = null;
+
+    function formatSize(bytes) {
+      if (bytes === 0) return '0 B';
+      const k = 1024; const sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    }
+
+    async function addFilesAndRead(files) {
+      if (!files.length) return;
+      zipLoadingIndicator.style.display = 'block';
+      initIcons();
+      try {
+        for (const file of files) {
+          const buffer = await file.arrayBuffer();
+          selectedFilesData.push({ name: file.name, size: file.size, arrayBuffer: buffer });
+        }
+      } catch (err) {
+        alert('Error reading files: ' + err.message);
+      } finally {
+        zipLoadingIndicator.style.display = 'none';
+        renderZipFileList();
+        zipInput.value = '';
+      }
+    }
+
+    function renderZipFileList() {
+      if (selectedFilesData.length === 0) {
+        zipFileListArea.style.display = 'none';
+        return;
+      }
+      zipFileListArea.style.display = 'block';
+      zipFileListDiv.innerHTML = '';
+      selectedFilesData.forEach((item, idx) => {
+        const div = document.createElement('div'); div.className = 'file-item';
+        div.innerHTML = `<div><span class="file-name">${escapeHtml(item.name)}</span> <span class="file-size">(${formatSize(item.size)})</span></div>
+          <button class="remove-zip-file" data-idx="${idx}" style="background:none; border:none; cursor:pointer; color:var(--text-muted);"><i data-lucide="x"></i></button>`;
+        zipFileListDiv.appendChild(div);
+      });
+      initIcons();
+      document.querySelectorAll('.remove-zip-file').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.getAttribute('data-idx'));
+          selectedFilesData.splice(idx, 1);
+          renderZipFileList();
+        });
+      });
+    }
+
+    function getSanitizedFilename() {
+      let name = zipFilenameInput.value.trim();
+      if (!name) name = 'archive.zip';
+      // Ensure .zip extension
+      if (!name.toLowerCase().endsWith('.zip')) {
+        name += '.zip';
+      }
+      return name;
+    }
+
+    zipSelectBtn.addEventListener('click', () => zipInput.click());
+    zipInput.addEventListener('change', (e) => addFilesAndRead(Array.from(e.target.files)));
+    
+    zipReset.addEventListener('click', () => {
+      selectedFilesData = [];
+      renderZipFileList();
+      zipResultDiv.style.display = 'none';
+      zipProcessing.style.display = 'none';
+      zipDropzone.style.display = 'block';
+      zipFileListArea.style.display = 'none';
+      zipFilenameInput.value = 'archive.zip';
+      if (currentZipBlobUrl) { URL.revokeObjectURL(currentZipBlobUrl); currentZipBlobUrl = null; }
+    });
+
+    createZipBtn.addEventListener('click', async () => {
+      if (selectedFilesData.length === 0) {
+        alert('Please add at least one file.');
+        return;
+      }
+      zipDropzone.style.display = 'none';
+      zipFileListArea.style.display = 'none';
+      zipProcessing.style.display = 'block';
+      try {
+        const zip = new JSZip();
+        for (const item of selectedFilesData) {
+          zip.file(item.name, item.arrayBuffer);
+        }
+        const content = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(content);
+        currentZipBlobUrl = url;
+        
+        const filename = getSanitizedFilename();
+        zipDownloadLink.href = url;
+        zipDownloadLink.download = filename;
+        
+        zipProcessing.style.display = 'none';
+        zipResultDiv.style.display = 'block';
+        initIcons();
+        // Auto download with custom filename
+        setTimeout(() => triggerDownload(url, filename), 200);
+      } catch (err) {
+        alert('Error creating ZIP: ' + err.message);
+        zipDropzone.style.display = 'block';
+        zipProcessing.style.display = 'none';
+        zipFileListArea.style.display = selectedFilesData.length ? 'block' : 'none';
+      }
+    });
+
+    zipNewBtn.addEventListener('click', () => {
+      selectedFilesData = [];
+      renderZipFileList();
+      zipResultDiv.style.display = 'none';
+      zipDropzone.style.display = 'block';
+      zipFileListArea.style.display = 'none';
+      zipFilenameInput.value = 'archive.zip';
+      if (currentZipBlobUrl) { URL.revokeObjectURL(currentZipBlobUrl); currentZipBlobUrl = null; }
+    });
+
+    zipDropzone.addEventListener('dragover', (e) => { e.preventDefault(); zipDropzone.style.borderColor = 'var(--primary)'; });
+    zipDropzone.addEventListener('dragleave', () => { zipDropzone.style.borderColor = 'var(--dropzone-border)'; });
+    zipDropzone.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      zipDropzone.style.borderColor = 'var(--dropzone-border)';
+      const files = Array.from(e.dataTransfer.files);
+      if (files.length) await addFilesAndRead(files);
+    });
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>]/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[m] || m));
+    }
+
+    document.querySelectorAll('.dropzone .btn-action').forEach(btn => {
+      btn.addEventListener('click', (e) => e.stopPropagation());
+    });
+
+    initIcons();
+  })();
+</script>
+</body>
+</html>

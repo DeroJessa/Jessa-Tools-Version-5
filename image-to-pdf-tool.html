@@ -1,0 +1,579 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Image to PDF · Jessa Tools</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.3s ease, color 0.2s ease;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    :root {
+      --primary: #22c55e;
+      --primary-soft: #4ade80;
+      --primary-glow: rgba(34, 197, 94, 0.15);
+      --primary-dark: #16a34a;
+      --bg: #ffffff;
+      --bg-soft: #fafcff;
+      --text: #0a0c12;
+      --text-muted: #4b5563;
+      --card: #ffffff;
+      --card-border: rgba(0, 0, 0, 0.05);
+      --card-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.02);
+      --icon-bg: #f0fdf4;
+      --dropzone-border: #cbd5e1;
+      --navbar-bg: rgba(255, 255, 255, 0.85);
+      --drag-over-bg: rgba(34, 197, 94, 0.08);
+    }
+    body.dark {
+      --bg: #0f172a;
+      --bg-soft: #0f172a;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --card: #1e293b;
+      --card-border: #334155;
+      --card-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.4);
+      --icon-bg: #14532d;
+      --dropzone-border: #475569;
+      --navbar-bg: rgba(15, 23, 42, 0.9);
+      --drag-over-bg: rgba(34, 197, 94, 0.15);
+    }
+    .navbar {
+      position: sticky; top: 0; backdrop-filter: blur(16px);
+      background: var(--navbar-bg); border-bottom: 1px solid var(--card-border);
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px 8%; z-index: 100;
+    }
+    .logo { font-size: 1.7rem; font-weight: 800; display: flex; align-items: center; gap: 10px; color: var(--primary); }
+    .toggle {
+      background: var(--card); width: 44px; height: 44px; display: flex;
+      align-items: center; justify-content: center; border-radius: 40px;
+      cursor: pointer; border: 1px solid var(--card-border); transition: 0.25s;
+    }
+    .toggle:hover { background: var(--icon-bg); border-color: var(--primary); transform: scale(0.96); }
+    .container { max-width: 900px; margin: 40px auto; padding: 0 20px; }
+    .tool-header { text-align: center; margin-bottom: 32px; }
+    .tool-header h1 { font-size: 2.2rem; font-weight: 800; color: var(--primary); margin-bottom: 8px; }
+    .tool-header p { color: var(--text-muted); }
+    .card {
+      background: var(--card); border-radius: 32px; border: 2px solid var(--primary);
+      padding: 28px; /* slightly reduced from 32px to keep overall compact */
+      box-shadow: var(--card-shadow);
+    }
+    .dropzone {
+      border: 2px dashed var(--dropzone-border); border-radius: 24px; padding: 48px 24px;
+      text-align: center; cursor: pointer; transition: all 0.25s ease; margin-bottom: 24px;
+    }
+    .dropzone:hover { border-color: var(--primary); background: var(--icon-bg); }
+    .upload-icon { width: 64px; height: 64px; color: var(--primary); margin-bottom: 16px; }
+    .btn-action {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white; padding: 12px 28px; border-radius: 60px; font-weight: 600;
+      border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+      margin-top: 20px; transition: 0.2s;
+    }
+    .btn-action:hover { transform: translateY(-2px); box-shadow: 0 8px 20px var(--primary-glow); }
+    .btn-secondary {
+      background: var(--card-border); color: var(--text); border: none; padding: 8px 20px;
+      border-radius: 40px; cursor: pointer; font-weight: 500; transition: 0.2s;
+    }
+    .btn-secondary:hover { background: var(--text-muted); color: white; }
+    .image-list { margin: 20px 0; max-height: 360px; overflow-y: auto; padding-right: 4px; }
+    .image-item {
+      display: flex; align-items: center; gap: 12px; /* reduced gap */
+      padding: 8px 12px; /* more compact padding */
+      background: var(--bg); border-radius: 14px; margin-bottom: 8px;
+      border: 1px solid var(--card-border);
+      transition: background 0.15s, border-color 0.15s;
+      user-select: none;
+    }
+    .image-item.drag-over {
+      background: var(--drag-over-bg);
+      border-color: var(--primary);
+      border-style: dashed;
+    }
+    .grip-icon {
+      cursor: grab; color: var(--text-muted);
+      display: flex; align-items: center;
+      transition: color 0.1s;
+      flex-shrink: 0;
+    }
+    .grip-icon:active { cursor: grabbing; color: var(--primary); }
+    .thumbnail {
+      width: 44px;      /* smaller thumbnail */
+      height: 44px;
+      object-fit: cover; border-radius: 10px;
+      background: #e2e8f0; border: 1px solid var(--card-border);
+      pointer-events: none;
+      flex-shrink: 0;
+    }
+    .image-info {
+      flex: 1;
+      min-width: 0; /* enables truncation */
+    }
+    .image-name {
+      font-weight: 600; font-size: 0.85rem; /* slightly smaller */
+      word-break: break-word;
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .image-size {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+    .item-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .icon-btn {
+      background: none; border: none; color: var(--text-muted);
+      cursor: pointer; padding: 4px; border-radius: 30px;
+      display: flex; align-items: center; justify-content: center;
+      transition: 0.2s;
+    }
+    .icon-btn:hover { background: var(--icon-bg); color: var(--primary); }
+    .filename-container {
+      margin: 16px 0 16px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .filename-input {
+      flex: 1; padding: 12px 16px; border-radius: 40px;
+      border: 1px solid var(--card-border); background: var(--bg);
+      color: var(--text); font-family: 'Inter', sans-serif;
+      font-size: 0.95rem; outline: none; transition: border 0.2s;
+    }
+    .filename-input:focus {
+      border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-glow);
+    }
+    .processing {
+      text-align: center; padding: 40px 20px; display: none;
+    }
+    .spinner {
+      width: 40px; height: 40px; border: 3px solid var(--card-border);
+      border-top: 3px solid var(--primary); border-radius: 50%;
+      animation: spin 0.8s linear infinite; margin: 0 auto 20px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .result-box {
+      text-align: center; display: none; padding: 20px 0;
+    }
+    .footer {
+      text-align: center; margin-top: 40px; padding: 24px;
+      border-top: 1px solid var(--card-border); color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+    .footer span { color: var(--primary); }
+    .empty-message {
+      text-align: center; color: var(--text-muted); padding: 20px;
+    }
+    .reorder-hint { 
+      font-size: 0.75rem; color: var(--text-muted); margin-top: 6px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    @media (max-width: 640px) {
+      .card { padding: 20px; }
+      .filename-container { flex-direction: column; align-items: stretch; }
+      .image-item { flex-wrap: wrap; }
+      .thumbnail { width: 40px; height: 40px; }
+    }
+  </style>
+</head>
+<body> <div class="navbar">
+  <div class="logo"><i data-lucide="layout-template"></i> Jessa Tools</div>
+  <div class="toggle" onclick="toggleMode()"><i data-lucide="moon" id="theme-icon"></i></div>
+</div>
+
+<div class="container">
+  <div class="tool-header">
+    <h1>Image to PDF Converter</h1>
+    <p>Combine multiple images into a single PDF with custom name</p >
+  </div>
+
+  <div class="card">
+    <!-- Upload area -->
+    <div id="uploadArea">
+      <div class="dropzone" id="dropzone">
+        <i data-lucide="image" class="upload-icon"></i>
+        <p><strong>Upload images</strong> (JPG, PNG, WEBP, etc.)</p >
+        <p style="font-size: 0.85rem;">drag & drop or click to browse</p >
+        <button class="btn-action" id="selectBtn"><i data-lucide="upload"></i> Select Images</button>
+        <input type="file" id="fileInput" multiple accept="image/*" style="display: none;">
+      </div>
+    </div>
+
+    <!-- Editor -->
+    <div id="editorArea" style="display: none;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h3><i data-lucide="images"></i> Images (<span id="imageCount">0</span>)</h3>
+        <button class="btn-secondary" id="addMoreBtn"><i data-lucide="plus"></i> Add more</button>
+      </div>
+      <div id="imageListContainer" class="image-list"></div>
+      <div class="reorder-hint"><i data-lucide="move"></i> Drag the <i data-lucide="grip-vertical" style="width:16px;height:16px;"></i> handle to reorder</div>
+      
+      <div class="filename-container">
+        <span style="display: flex; align-items: center; gap: 6px; color: var(--text-muted);"><i data-lucide="tag"></i> PDF name:</span>
+        <input type="text" id="pdfFilename" class="filename-input" placeholder="my-images.pdf" value="my-images.pdf">
+      </div>
+      
+      <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+        <button class="btn-action" id="createPdfBtn"><i data-lucide="file-text"></i> Create PDF</button>
+        <button class="btn-secondary" id="clearAllBtn"><i data-lucide="trash-2"></i> Clear all</button>
+      </div>
+    </div>
+
+    <!-- Processing -->
+    <div id="processingArea" class="processing">
+      <div class="spinner"></div>
+      <p>Generating PDF, please wait...</p >
+      <p style="font-size: 0.85rem; margin-top: 8px;" id="progressText"></p >
+    </div>
+
+    <!-- Result -->
+    <div id="resultArea" class="result-box">
+      <i data-lucide="check-circle" style="color: var(--primary); width: 56px; height: 56px; margin-bottom: 16px;"></i>
+      <h2>PDF is ready!</h2>
+      <p style="margin-bottom: 24px;">Your PDF has been created successfully.</p >
+      <a id="downloadLink" class="btn-action" style="text-decoration: none;"><i data-lucide="download"></i> Download PDF</a >
+      <button class="btn-secondary" id="newPdfBtn" style="margin-left: 16px;">Start New</button>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  © 2026 Jessa Tools · Designed by <span>Jessa Mae & Muwonge Derrick</span>
+</div>
+
+<script>
+  (function(){
+    // ========== THEME ==========
+    function initIcons() { if (typeof lucide !== 'undefined') lucide.createIcons(); }
+    function setTheme(theme) {
+      const body = document.body;
+      const icon = document.getElementById("theme-icon");
+      if (theme === 'dark') {
+        body.classList.add('dark');
+        if (icon) icon.setAttribute("data-lucide", "sun");
+      } else {
+        body.classList.remove('dark');
+        if (icon) icon.setAttribute("data-lucide", "moon");
+      }
+      localStorage.setItem('jessa_theme', theme);
+      initIcons();
+    }
+    window.toggleMode = function() {
+      const isDark = document.body.classList.contains('dark');
+      setTheme(isDark ? 'light' : 'dark');
+    };
+    const savedTheme = localStorage.getItem('jessa_theme');
+    if (savedTheme === 'dark') setTheme('dark');
+    else if (savedTheme === 'light') setTheme('light');
+    else {
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      setTheme(prefersDark ? 'dark' : 'light');
+    }
+
+    // ========== DOM elements ==========
+    const uploadArea = document.getElementById('uploadArea');
+    const editorArea = document.getElementById('editorArea');
+    const processingArea = document.getElementById('processingArea');
+    const resultArea = document.getElementById('resultArea');
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const selectBtn = document.getElementById('selectBtn');
+    const addMoreBtn = document.getElementById('addMoreBtn');
+    const imageListContainer = document.getElementById('imageListContainer');
+    const imageCountSpan = document.getElementById('imageCount');
+    const pdfFilename = document.getElementById('pdfFilename');
+    const createPdfBtn = document.getElementById('createPdfBtn');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+    const downloadLink = document.getElementById('downloadLink');
+    const newPdfBtn = document.getElementById('newPdfBtn');
+    const progressText = document.getElementById('progressText');
+
+    // State
+    let images = []; 
+    let currentPdfBlob = null;
+    let currentPdfUrl = null;
+
+    function formatSize(bytes) {
+      if (bytes === 0) return '0 B';
+      const k = 1024, sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>]/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[m] || m));
+    }
+
+    function genId() { return Date.now() + '-' + Math.random().toString(36); }
+
+    function revokeImageUrls() {
+      images.forEach(img => { if (img.objectUrl) URL.revokeObjectURL(img.objectUrl); });
+    }
+
+    async function addFiles(files) {
+      const newImages = [];
+      for (const file of files) {
+        if (!file.type.startsWith('image/')) continue;
+        const objectUrl = URL.createObjectURL(file);
+        newImages.push({
+          id: genId(),
+          file: file,
+          objectUrl: objectUrl,
+          name: file.name,
+          size: file.size
+        });
+      }
+      images = [...images, ...newImages];
+      renderImageList();
+      if (images.length > 0) {
+        uploadArea.style.display = 'none';
+        editorArea.style.display = 'block';
+      }
+    }
+
+    let dragSourceIndex = null;
+
+    function handleDragStart(e) {
+      const grip = e.target.closest('.grip-icon');
+      if (!grip) {
+        e.preventDefault();
+        return false;
+      }
+      const item = grip.closest('.image-item');
+      if (!item) return;
+      
+      dragSourceIndex = parseInt(item.dataset.index);
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', '');
+      const thumb = item.querySelector('.thumbnail');
+      if (thumb) e.dataTransfer.setDragImage(thumb, 30, 30);
+      
+      item.classList.add('dragging');
+    }
+
+    function handleDragOver(e) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const targetItem = e.target.closest('.image-item');
+      document.querySelectorAll('.image-item').forEach(el => el.classList.remove('drag-over'));
+      if (targetItem) targetItem.classList.add('drag-over');
+    }
+
+    function handleDragLeave(e) {
+      const targetItem = e.target.closest('.image-item');
+      if (targetItem) targetItem.classList.remove('drag-over');
+    }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      document.querySelectorAll('.image-item').forEach(el => el.classList.remove('drag-over', 'dragging'));
+      
+      const targetItem = e.target.closest('.image-item');
+      if (!targetItem) return;
+      
+      const targetIndex = parseInt(targetItem.dataset.index);
+      if (dragSourceIndex !== null && !isNaN(targetIndex) && targetIndex !== dragSourceIndex) {
+        const moved = images[dragSourceIndex];
+        images.splice(dragSourceIndex, 1);
+        images.splice(targetIndex, 0, moved);
+        renderImageList();
+      }
+      dragSourceIndex = null;
+    }
+
+    function handleDragEnd(e) {
+      document.querySelectorAll('.image-item').forEach(el => el.classList.remove('drag-over', 'dragging'));
+      dragSourceIndex = null;
+    }
+
+    function renderImageList() {
+      imageCountSpan.textContent = images.length;
+      if (images.length === 0) {
+        imageListContainer.innerHTML = '<div class="empty-message"><i data-lucide="image-off"></i> No images yet. Add some!</div>';
+        initIcons();
+        return;
+      }
+      
+      let html = '';
+      images.forEach((img, index) => {
+        html += `
+          <div class="image-item" data-index="${index}">
+            <span class="grip-icon" draggable="true"><i data-lucide="grip-vertical"></i></span>
+            < img src="${img.objectUrl}" class="thumbnail" alt="${escapeHtml(img.name)}" draggable="false">
+            <div class="image-info">
+              <div class="image-name" title="${escapeHtml(img.name)}">${escapeHtml(img.name)}</div>
+              <div class="image-size">${formatSize(img.size)}</div>
+            </div>
+            <div class="item-actions">
+              <button class="icon-btn remove-btn" data-id="${img.id}" title="Remove"><i data-lucide="x"></i></button>
+            </div>
+          </div>
+        `;
+      });
+      
+      imageListContainer.innerHTML = html;
+      initIcons();
+
+      document.querySelectorAll('.remove-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.id;
+          const removed = images.find(img => img.id === id);
+          if (removed && removed.objectUrl) URL.revokeObjectURL(removed.objectUrl);
+          images = images.filter(img => img.id !== id);
+          renderImageList();
+          if (images.length === 0) {
+            editorArea.style.display = 'none';
+            uploadArea.style.display = 'block';
+          }
+        });
+      });
+
+      const grips = document.querySelectorAll('.grip-icon');
+      grips.forEach(grip => {
+        grip.removeEventListener('dragstart', handleDragStart);
+        grip.removeEventListener('dragend', handleDragEnd);
+        grip.addEventListener('dragstart', handleDragStart);
+        grip.addEventListener('dragend', handleDragEnd);
+      });
+
+      imageListContainer.removeEventListener('dragover', handleDragOver);
+      imageListContainer.removeEventListener('dragleave', handleDragLeave);
+      imageListContainer.removeEventListener('drop', handleDrop);
+      imageListContainer.addEventListener('dragover', handleDragOver);
+      imageListContainer.addEventListener('dragleave', handleDragLeave);
+      imageListContainer.addEventListener('drop', handleDrop);
+    }
+
+    async function generatePDF() {
+      if (images.length === 0) {
+        alert('Please add at least one image.');
+        return;
+      }
+
+      editorArea.style.display = 'none';
+      processingArea.style.display = 'block';
+      resultArea.style.display = 'none';
+      progressText.textContent = `Processing 1 of ${images.length}...`;
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+        for (let i = 0; i < images.length; i++) {
+          progressText.textContent = `Processing ${i+1} of ${images.length}...`;
+          const img = images[i];
+          
+          const imgElement = new Image();
+          await new Promise((resolve, reject) => {
+            imgElement.onload = resolve;
+            imgElement.onerror = reject;
+            imgElement.src = img.objectUrl;
+          });
+
+          if (i > 0) pdf.addPage();
+
+          const pageWidth = pdf.internal.pageSize.getWidth();
+          const pageHeight = pdf.internal.pageSize.getHeight();
+          const imgWidth = imgElement.width;
+          const imgHeight = imgElement.height;
+          
+          const ratio = Math.min(pageWidth / imgWidth, pageHeight / imgHeight);
+          const width = imgWidth * ratio;
+          const height = imgHeight * ratio;
+          const x = (pageWidth - width) / 2;
+          const y = (pageHeight - height) / 2;
+
+          pdf.addImage(imgElement, 'JPEG', x, y, width, height, undefined, 'FAST');
+        }
+
+        const pdfBlob = pdf.output('blob');
+        currentPdfBlob = pdfBlob;
+        if (currentPdfUrl) URL.revokeObjectURL(currentPdfUrl);
+        currentPdfUrl = URL.createObjectURL(pdfBlob);
+
+        let filename = pdfFilename.value.trim();
+        if (!filename) filename = 'images.pdf';
+        if (!filename.toLowerCase().endsWith('.pdf')) filename += '.pdf';
+
+        downloadLink.href = currentPdfUrl;
+        downloadLink.download = filename;
+
+        processingArea.style.display = 'none';
+        resultArea.style.display = 'block';
+        initIcons();
+      } catch (err) {
+        alert('Error generating PDF: ' + err.message);
+        processingArea.style.display = 'none';
+        editorArea.style.display = 'block';
+      }
+    }
+
+    function resetToUpload() {
+      revokeImageUrls();
+      images = [];
+      renderImageList();
+      uploadArea.style.display = 'block';
+      editorArea.style.display = 'none';
+      processingArea.style.display = 'none';
+      resultArea.style.display = 'none';
+      pdfFilename.value = 'my-images.pdf';
+      if (currentPdfUrl) {
+        URL.revokeObjectURL(currentPdfUrl);
+        currentPdfUrl = null;
+        currentPdfBlob = null;
+      }
+    }
+
+    selectBtn.addEventListener('click', () => fileInput.click());
+    addMoreBtn.addEventListener('click', () => fileInput.click());
+    
+    fileInput.addEventListener('change', async (e) => {
+      if (e.target.files.length) {
+        await addFiles(Array.from(e.target.files));
+        fileInput.value = '';
+      }
+    });
+
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.style.borderColor = 'var(--primary)';
+    });
+    dropzone.addEventListener('dragleave', () => {
+      dropzone.style.borderColor = 'var(--dropzone-border)';
+    });
+    dropzone.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      dropzone.style.borderColor = 'var(--dropzone-border)';
+      const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+      if (files.length) await addFiles(files);
+    });
+
+    createPdfBtn.addEventListener('click', generatePDF);
+    clearAllBtn.addEventListener('click', () => {
+      if (images.length && !confirm('Clear all images?')) return;
+      resetToUpload();
+    });
+    newPdfBtn.addEventListener('click', resetToUpload);
+    selectBtn.addEventListener('click', (e) => e.stopPropagation());
+
+    document.addEventListener('dragover', (e) => e.preventDefault());
+    document.addEventListener('drop', (e) => e.preventDefault());
+
+    initIcons();
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Split PDF · Jessa Tools</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  transition: background 0.3s ease, color 0.2s ease;
+  line-height: 1.5;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+:root {
+  --primary: #22c55e;
+  --primary-soft: #4ade80;
+  --primary-glow: rgba(34, 197, 94, 0.15);
+  --primary-dark: #16a34a;
+  --bg: #ffffff;
+  --text: #0a0c12;
+  --text-muted: #4b5563;
+  --card: #ffffff;
+  --card-border: rgba(0,0,0,0.05);
+  --card-shadow: 0 20px 35px -12px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.02);
+  --icon-bg: #f0fdf4;
+  --input-border: #e2e8f0;
+  --input-focus: #22c55e;
+  --navbar-bg: rgba(255,255,255,0.85);
+  --swap-hover: #dcfce7;
+}
+
+body.dark {
+  --bg: #0f172a;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --card: #1e293b;
+  --card-border: #334155;
+  --card-shadow: 0 20px 35px -12px rgba(0,0,0,0.4);
+  --icon-bg: #14532d;
+  --input-border: #334155;
+  --input-focus: #4ade80;
+  --navbar-bg: rgba(15,23,42,0.9);
+  --swap-hover: #14532d;
+}
+
+.navbar {
+  position: sticky;
+  top: 0;
+  backdrop-filter: blur(16px);
+  background: var(--navbar-bg);
+  border-bottom: 1px solid var(--card-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 8%;
+  z-index: 100;
+}
+
+.logo {
+  font-size: 1.7rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--primary);
+}
+
+.toggle {
+  background: var(--card);
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 40px;
+  cursor: pointer;
+  border: 1px solid var(--card-border);
+  transition: 0.25s;
+}
+.toggle:hover {
+  background: var(--icon-bg);
+  border-color: var(--primary);
+  transform: scale(0.96);
+}
+
+.container {
+  max-width: 700px;
+  margin: 40px auto;
+  padding: 0 20px;
+  width: 100%;
+}
+
+.tool-header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+.tool-header h1 {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--primary);
+  margin-bottom: 8px;
+}
+.tool-header p {
+  color: var(--text-muted);
+  font-size: 1rem;
+}
+
+.main-card {
+  background: var(--card);
+  border-radius: 32px;
+  border: 2px solid var(--primary);
+  padding: 32px 28px;
+  box-shadow: var(--card-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Upload */
+.dropzone {
+  border: 2px dashed var(--input-border);
+  border-radius: 20px;
+  padding: 32px 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  background: var(--bg);
+}
+.dropzone:hover {
+  border-color: var(--primary);
+  background: var(--icon-bg);
+  transform: scale(0.98);
+}
+.dropzone i {
+  color: var(--primary);
+  width: 48px;
+  height: 48px;
+  margin-bottom: 12px;
+}
+.file-loaded {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  background: var(--icon-bg);
+  border-radius: 16px;
+  border: 1px solid var(--primary);
+}
+.file-loaded span {
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.btn-canvas {
+  padding: 8px 18px;
+  border-radius: 30px;
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  color: var(--text);
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s;
+  font-size: 0.85rem;
+}
+.btn-canvas:hover {
+  border-color: var(--primary);
+  background: var(--icon-bg);
+}
+
+/* Pages input section */
+.pages-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pages-label {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+.page-input {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 2px solid var(--input-border);
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 500;
+  font-family: inherit;
+  outline: none;
+  font-size: 0.95rem;
+}
+.page-input:focus {
+  border-color: var(--primary);
+}
+.page-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* Action buttons */
+.actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: white;
+  padding: 14px 24px;
+  border-radius: 60px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  transition: 0.2s;
+  flex: 1;
+  justify-content: center;
+  min-width: 180px;
+}
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px var(--primary-glow);
+}
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.btn-secondary {
+  background: var(--card);
+  border: 2px solid var(--primary);
+  color: var(--primary);
+  padding: 14px 24px;
+  border-radius: 60px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  transition: 0.2s;
+  flex: 1;
+  justify-content: center;
+  min-width: 180px;
+}
+.btn-secondary:hover:not(:disabled) {
+  background: var(--icon-bg);
+}
+.btn-secondary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.processing-text {
+  text-align: center;
+  color: var(--primary);
+  font-weight: 600;
+  display: none;
+}
+
+.footer {
+  text-align: center;
+  margin-top: auto;
+  padding: 24px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  border-top: 1px var(--card-border) solid;
+}
+.footer span {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+@media (max-width: 500px) {
+  .navbar { padding: 12px 5%; }
+  .logo { font-size: 1.4rem; gap: 6px; }
+  .container { margin: 24px auto; }
+  .tool-header h1 { font-size: 1.8rem; }
+  .main-card { padding: 24px 18px; border-radius: 28px; }
+  .actions { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="logo"><i data-lucide="layout-template"></i> Jessa Tools</div>
+  <div class="toggle" onclick="toggleMode()"><i data-lucide="moon" id="theme-icon"></i></div>
+</nav>
+
+<main class="container">
+  <div class="tool-header">
+    <h1>Split PDF</h1>
+    <p>Extract specific pages or split every page into separate files</p >
+  </div>
+
+  <div class="main-card">
+    <!-- Upload -->
+    <div id="uploadArea">
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('pdfInput').click()">
+        <i data-lucide="file-plus"></i>
+        <p><strong>Click to upload PDF</strong></p >
+        <p style="font-size:0.85rem">or drag & drop here</p >
+        <input type="file" id="pdfInput" hidden accept="application/pdf">
+      </div>
+      <div id="fileInfo" style="display:none;" class="file-loaded">
+        <i data-lucide="file-text" style="color: var(--primary);"></i>
+        <span id="fileName"></span>
+        <button class="btn-canvas" onclick="resetPDF()" style="margin-left:auto;">Change</button>
+      </div>
+    </div>
+
+    <!-- Page selection (hidden until file loaded) -->
+    <div id="splitOptions" style="display:none;">
+      <div class="pages-section">
+        <label class="pages-label" for="pageRanges">
+          <i data-lucide="list"></i> Pages to extract
+        </label>
+        <input type="text" id="pageRanges" class="page-input" placeholder="e.g., 1-3,5,7-9">
+        <div class="page-hint">
+          Separate pages or ranges with commas. Example: <strong>1-3,5,7-9</strong> or <strong>2,4,6</strong>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" id="extractBtn" disabled>
+          <i data-lucide="file-output"></i> Extract pages as single PDF
+        </button>
+        <button class="btn-secondary" id="splitAllBtn" disabled>
+          <i data-lucide="folder-output"></i> Split every page (ZIP)
+        </button>
+      </div>
+      <div class="processing-text" id="processingMsg">Processing PDF…</div>
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  © 2026 Jessa Tools · Designed by <span>Jessa Mae & Muwonge Derrick</span>
+</footer>
+
+<script>
+(function() {
+  // Dark mode
+  function initIcons() { if (typeof lucide !== 'undefined') lucide.createIcons(); }
+  window.toggleMode = function() {
+    document.body.classList.toggle('dark');
+    const icon = document.getElementById('theme-icon');
+    const isDark = document.body.classList.contains('dark');
+    icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+    localStorage.setItem('jessa_theme', isDark ? 'dark' : 'light');
+    initIcons();
+  };
+  const savedTheme = localStorage.getItem('jessa_theme');
+  if (savedTheme === 'dark') {
+    document.body.classList.add('dark');
+    document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+  } else if (savedTheme === 'light') {
+    document.body.classList.remove('dark');
+  } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    document.body.classList.add('dark');
+    document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+  }
+
+  let pdfBytes = null;
+  let pdfDoc = null;
+  let totalPages = 0;
+
+  const pdfInput = document.getElementById('pdfInput');
+  const dropzone = document.getElementById('dropzone');
+  const fileInfo = document.getElementById('fileInfo');
+  const fileNameSpan = document.getElementById('fileName');
+  const splitOptions = document.getElementById('splitOptions');
+  const pageRangesInput = document.getElementById('pageRanges');
+  const extractBtn = document.getElementById('extractBtn');
+  const splitAllBtn = document.getElementById('splitAllBtn');
+  const processingMsg = document.getElementById('processingMsg');
+
+  pdfInput.addEventListener('change', handleFileSelect);
+  dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.style.borderColor = 'var(--primary)'; });
+  dropzone.addEventListener('dragleave', () => { dropzone.style.borderColor = 'var(--input-border)'; });
+  dropzone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropzone.style.borderColor = 'var(--input-border)';
+    const files = e.dataTransfer.files;
+    if (files.length && files[0].type === 'application/pdf') {
+      pdfInput.files = files;
+      handleFileSelect({ target: pdfInput });
+    } else {
+      alert('Please drop a PDF file.');
+    }
+  });
+
+  async function handleFileSelect(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    resetPDF(); // clear previous state
+    const reader = new FileReader();
+    reader.onload = async function() {
+      try {
+        pdfBytes = new Uint8Array(reader.result);
+        pdfDoc = await PDFLib.PDFDocument.load(pdfBytes);
+        totalPages = pdfDoc.getPageCount();
+        // Show UI
+        fileInfo.style.display = 'flex';
+        dropzone.style.display = 'none';
+        fileNameSpan.textContent = file.name;
+        splitOptions.style.display = 'block';
+        extractBtn.disabled = false;
+        splitAllBtn.disabled = false;
+        // Set default page range
+        pageRangesInput.value = `1-${totalPages}`;
+        initIcons();
+      } catch (err) {
+        alert('Error reading PDF: ' + err.message);
+        console.error(err);
+        resetPDF();
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  window.resetPDF = function() {
+    pdfDoc = null;
+    pdfBytes = null;
+    totalPages = 0;
+    pdfInput.value = '';
+    fileInfo.style.display = 'none';
+    dropzone.style.display = 'block';
+    splitOptions.style.display = 'none';
+    pageRangesInput.value = '';
+    extractBtn.disabled = true;
+    splitAllBtn.disabled = true;
+    processingMsg.style.display = 'none';
+    initIcons();
+  };
+
+  // Parse page ranges like "1-3,5,7-9" into array of 1-indexed page numbers
+  function parsePageRanges(input, max) {
+    const pages = new Set();
+    if (!input.trim()) throw new Error('Please enter page numbers.');
+    const parts = input.split(',');
+    for (let part of parts) {
+      part = part.trim();
+      if (part.includes('-')) {
+        const [startStr, endStr] = part.split('-');
+        const start = parseInt(startStr.trim(), 10);
+        const end = parseInt(endStr.trim(), 10);
+        if (isNaN(start) || isNaN(end) || start > end) throw new Error(`Invalid range: ${part}`);
+        if (start < 1 || end > max) throw new Error(`Range ${part} out of bounds (1-${max}).`);
+        for (let i = start; i <= end; i++) pages.add(i);
+      } else {
+        const num = parseInt(part, 10);
+        if (isNaN(num)) throw new Error(`Invalid page number: ${part}`);
+        if (num < 1 || num > max) throw new Error(`Page ${num} out of bounds (1-${max}).`);
+        pages.add(num);
+      }
+    }
+    if (pages.size === 0) throw new Error('No pages selected.');
+    return Array.from(pages).sort((a,b) => a - b);
+  }
+
+  // Extract selected pages into a single PDF
+  extractBtn.addEventListener('click', async () => {
+    try {
+      const pageNumbers = parsePageRanges(pageRangesInput.value, totalPages);
+      processingMsg.style.display = 'block';
+      extractBtn.disabled = true;
+      splitAllBtn.disabled = true;
+
+      const newDoc = await PDFLib.PDFDocument.create();
+      // Copy pages (pdf-lib uses 0‑based indices)
+      const pageIndices = pageNumbers.map(p => p - 1);
+      const copiedPages = await newDoc.copyPages(pdfDoc, pageIndices);
+      copiedPages.forEach(page => newDoc.addPage(page));
+
+      const pdfBytesOut = await newDoc.save();
+      // Download
+      const blob = new Blob([pdfBytesOut], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const originalName = fileNameSpan.textContent.replace('.pdf', '');
+      a.href = url;
+      a.download = `${originalName}_pages_${pageNumbers.join('_')}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      processingMsg.style.display = 'none';
+      extractBtn.disabled = false;
+      splitAllBtn.disabled = false;
+    } catch (err) {
+      alert(err.message || 'An error occurred.');
+      processingMsg.style.display = 'none';
+      extractBtn.disabled = false;
+      splitAllBtn.disabled = false;
+    }
+  });
+
+  // Split every page into separate PDFs, bundled in a ZIP
+  splitAllBtn.addEventListener('click', async () => {
+    try {
+      processingMsg.style.display = 'block';
+      extractBtn.disabled = true;
+      splitAllBtn.disabled = true;
+
+      const zip = new JSZip();
+      const folder = zip.folder("split_pages");
+
+      for (let i = 1; i <= totalPages; i++) {
+        const singleDoc = await PDFLib.PDFDocument.create();
+        const [copiedPage] = await singleDoc.copyPages(pdfDoc, [i - 1]);
+        singleDoc.addPage(copiedPage);
+        const bytes = await singleDoc.save();
+        const pageBlob = new Blob([bytes], { type: 'application/pdf' });
+        folder.file(`page_${i}.pdf`, pageBlob, { binary: true });
+      }
+
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      const url = URL.createObjectURL(zipBlob);
+      const a = document.createElement('a');
+      const originalName = fileNameSpan.textContent.replace('.pdf', '');
+      a.href = url;
+      a.download = `${originalName}_all_pages.zip`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      processingMsg.style.display = 'none';
+      extractBtn.disabled = false;
+      splitAllBtn.disabled = false;
+    } catch (err) {
+      alert(err.message || 'An error occurred while splitting.');
+      processingMsg.style.display = 'none';
+      extractBtn.disabled = false;
+      splitAllBtn.disabled = false;
+    }
+  });
+
+  initIcons();
+})();
+</script>
+</body>
+</html>

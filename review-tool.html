@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Revision Plan · Jessa Tools</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://unpkg.com/lucide@latest">
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js">
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.5.31/dist/jspdf.plugin.autotable.min.js">
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            transition: background 0.3s ease, color 0.2s ease;
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        :root {
+            --primary: #22c55e;
+            --primary-soft: #4ade80;
+            --primary-glow: rgba(34, 197, 94, 0.20);
+            --primary-dark: #16a34a;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #3b82f6;
+            --bg: #ffffff;
+            --text: #0a0c12;
+            --text-muted: #4b5563;
+            --card: #ffffff;
+            --card-border: rgba(0, 0, 0, 0.05);
+            --card-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.02);
+            --icon-bg: #f0fdf4;
+            --input-border: #e2e8f0;
+            --input-focus: #22c55e;
+            --navbar-bg: rgba(255, 255, 255, 0.85);
+            --footer-border: #e5e7eb;
+            --section-bg: rgba(34, 197, 94, 0.04);
+            --badge-bg: #f3f4f6;
+            --progress-bg: #e5e7eb;
+        }
+
+        body.dark {
+            --bg: #0f172a;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --card: #1e293b;
+            --card-border: #334155;
+            --card-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.4);
+            --icon-bg: #14532d;
+            --input-border: #334155;
+            --input-focus: #4ade80;
+            --navbar-bg: rgba(15, 23, 42, 0.9);
+            --footer-border: #1e293b;
+            --section-bg: rgba(34, 197, 94, 0.06);
+            --badge-bg: #1e293b;
+            --progress-bg: #334155;
+        }
+
+        .navbar {
+            position: sticky;
+            top: 0;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            background: var(--navbar-bg);
+            border-bottom: 1px solid var(--card-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 8%;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.7rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--primary);
+        }
+        .logo svg {
+            width: 30px;
+            height: 30px;
+            stroke-width: 2.5;
+        }
+
+        .toggle {
+            background: var(--card);
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 40px;
+            cursor: pointer;
+            border: 1px solid var(--card-border);
+            transition: 0.25s;
+            color: var(--text);
+        }
+        .toggle:hover {
+            background: var(--icon-bg);
+            border-color: var(--primary);
+            transform: scale(0.96);
+        }
+
+        .container {
+            max-width: 820px;
+            margin: 32px auto;
+            padding: 0 20px;
+            width: 100%;
+            flex: 1;
+        }
+
+        .tool-header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+        .tool-header h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 6px;
+        }
+        .tool-header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .main-card {
+            background: var(--card);
+            border-radius: 32px;
+            border: 2px solid var(--primary);
+            padding: 28px 24px;
+            box-shadow: var(--card-shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .form-group label {
+            font-weight: 600;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text);
+        }
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            padding: 10px 14px;
+            border-radius: 14px;
+            border: 2px solid var(--input-border);
+            background: var(--bg);
+            color: var(--text);
+            font-weight: 500;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: inherit;
+            width: 100%;
+        }
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            border-color: var(--primary);
+        }
+        .form-group select {
+            appearance: auto;
+            cursor: pointer;
+        }
+        .form-group .hint {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .row-2col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+        .row-3col {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+        }
+        .row-4col {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+            gap: 10px;
+        }
+
+        .section-divider {
+            border: none;
+            border-top: 2px dashed var(--card-border);
+            margin: 2px 0 6px 0;
+        }
+
+        /* Stats Row */
+        .stats-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+            gap: 12px;
+        }
+        .stat-card {
+            background: var(--section-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 14px 12px;
+            text-align: center;
+            transition: all 0.2s;
+        }
+        .stat-card .stat-icon {
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: center;
+        }
+        .stat-card .stat-label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+        .stat-card .stat-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text);
+        }
+        .stat-card.total .stat-value {
+            color: var(--primary);
+        }
+        .stat-card.completed .stat-value {
+            color: var(--primary);
+        }
+        .stat-card.inprogress .stat-value {
+            color: var(--warning);
+        }
+        .stat-card.highpriority .stat-value {
+            color: var(--danger);
+        }
+
+        /* Progress bar */
+        .progress-wrap {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: var(--section-bg);
+            border-radius: 16px;
+            padding: 12px 18px;
+            border: 1px solid var(--card-border);
+        }
+        .progress-wrap .progress-label {
+            font-weight: 600;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            color: var(--text);
+        }
+        .progress-track {
+            flex: 1;
+            height: 10px;
+            background: var(--progress-bg);
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--primary-soft));
+            border-radius: 20px;
+            transition: width 0.5s ease;
+            width: 0%;
+        }
+        .progress-text {
+            font-weight: 700;
+            font-size: 0.85rem;
+            min-width: 40px;
+            text-align: right;
+            color: var(--primary);
+        }
+
+        /* Add topic row */
+        .add-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .add-row .form-group {
+            flex: 1;
+            min-width: 120px;
+        }
+        .add-row .form-group:first-child {
+            flex: 2;
+            min-width: 150px;
+        }
+        .add-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            transition: background 0.2s, transform 0.1s;
+            font-family: inherit;
+            margin-top: 6px;
+        }
+        .add-btn:hover {
+            background: var(--primary-dark);
+        }
+        .add-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Topic list */
+        .list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .list-header h3 {
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text);
+            font-size: 1rem;
+        }
+        .list-header .list-actions {
+            display: flex;
+            gap: 6px;
+        }
+        .list-header .list-actions button {
+            background: none;
+            border: 1px solid var(--card-border);
+            border-radius: 30px;
+            padding: 5px 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-family: inherit;
+        }
+        .list-header .list-actions button:hover {
+            background: var(--card-border);
+            color: var(--text);
+        }
+        .list-header .list-actions button.clear-btn:hover {
+            border-color: var(--danger);
+            color: var(--danger);
+            background: var(--danger-bg);
+        }
+
+        .topic-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 420px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .topic-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        .topic-list::-webkit-scrollbar-track {
+            background: var(--card-border);
+            border-radius: 10px;
+        }
+        .topic-list::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 10px;
+        }
+
+        .topic-item {
+            display: grid;
+            grid-template-columns: 3fr 1fr 1fr 1.2fr 0.8fr 0.5fr;
+            gap: 8px;
+            align-items: center;
+            background: var(--bg);
+            border: 1px solid var(--input-border);
+            border-radius: 14px;
+            padding: 10px 14px;
+            transition: border-color 0.2s, background 0.2s;
+            animation: slideIn 0.2s ease;
+            font-size: 0.85rem;
+        }
+        .topic-item:hover {
+            border-color: var(--primary-soft);
+            background: var(--section-bg);
+        }
+        .topic-item .topic-name {
+            font-weight: 600;
+            color: var(--text);
+            word-break: break-word;
+        }
+        .topic-item .topic-name .topic-index {
+            color: var(--text-muted);
+            font-weight: 400;
+            margin-right: 6px;
+            font-size: 0.75rem;
+        }
+        .topic-item select,
+        .topic-item input[type="date"] {
+            border: 1px solid var(--input-border);
+            border-radius: 10px;
+            padding: 4px 8px;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 0.8rem;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.2s;
+            width: 100%;
+        }
+        .topic-item select:focus,
+        .topic-item input[type="date"]:focus {
+            border-color: var(--primary);
+        }
+        .topic-item .topic-status {
+            font-weight: 600;
+            font-size: 0.75rem;
+            padding: 3px 10px;
+            border-radius: 20px;
+            text-align: center;
+            white-space: nowrap;
+        }
+        .topic-item .topic-status.status-notstarted {
+            background: #e5e7eb;
+            color: #6b7280;
+        }
+        .topic-item .topic-status.status-inprogress {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .topic-item .topic-status.status-completed {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        .topic-item .topic-status.status-mastered {
+            background: #a7f3d0;
+            color: #064e3b;
+        }
+        body.dark .topic-item .topic-status.status-notstarted {
+            background: #374151;
+            color: #9ca3af;
+        }
+        body.dark .topic-item .topic-status.status-inprogress {
+            background: #78350f;
+            color: #fbbf24;
+        }
+        body.dark .topic-item .topic-status.status-completed {
+            background: #064e3b;
+            color: #6ee7b7;
+        }
+        body.dark .topic-item .topic-status.status-mastered {
+            background: #065f46;
+            color: #34d399;
+        }
+
+        .topic-item .priority-badge {
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 2px 10px;
+            border-radius: 20px;
+            text-align: center;
+            white-space: nowrap;
+        }
+        .priority-high {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .priority-medium {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .priority-low {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        body.dark .priority-high {
+            background: #7f1d1d;
+            color: #fca5a5;
+        }
+        body.dark .priority-medium {
+            background: #78350f;
+            color: #fbbf24;
+        }
+        body.dark .priority-low {
+            background: #1e3a5f;
+            color: #93c5fd;
+        }
+
+        .topic-item .delete-topic {
+            background: none;
+            border: none;
+            color: var(--danger);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            padding: 4px;
+            border-radius: 8px;
+            transition: background 0.15s;
+            justify-self: end;
+        }
+        .topic-item .delete-topic:hover {
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-6px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px 16px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+        .empty-state i {
+            display: block;
+            margin-bottom: 10px;
+            opacity: 0.3;
+        }
+
+        .buttons-row {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 11px 26px;
+            border-radius: 40px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+            font-size: 0.95rem;
+            font-family: inherit;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px var(--primary-glow);
+        }
+        .btn-primary:active {
+            transform: scale(0.97);
+        }
+        .btn-secondary {
+            background: none;
+            border: 1px solid var(--card-border);
+            color: var(--text-muted);
+            padding: 11px 26px;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            font-family: inherit;
+        }
+        .btn-secondary:hover {
+            background: var(--card-border);
+            color: var(--text);
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: auto;
+            padding: 24px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--footer-border);
+        }
+        .footer span {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        /* Responsive */
+        @media (max-width: 750px) {
+            .topic-item {
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+                padding: 10px 12px;
+            }
+            .topic-item .topic-name {
+                grid-column: span 2;
+                font-size: 0.9rem;
+            }
+            .topic-item .delete-topic {
+                grid-column: span 2;
+                justify-self: end;
+            }
+            .stats-row {
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+            .row-4col {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .row-2col,
+            .row-3col {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            .row-4col {
+                grid-template-columns: 1fr 1fr;
+            }
+            .navbar {
+                padding: 12px 5%;
+            }
+            .logo {
+                font-size: 1.4rem;
+            }
+            .container {
+                margin: 20px auto;
+                padding: 0 14px;
+            }
+            .tool-header h1 {
+                font-size: 1.7rem;
+            }
+            .main-card {
+                padding: 16px 12px;
+                border-radius: 24px;
+                gap: 14px;
+            }
+            .add-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .add-row .form-group {
+                min-width: unset;
+            }
+            .add-btn {
+                justify-content: center;
+                padding: 12px;
+            }
+            .buttons-row .btn-primary,
+            .buttons-row .btn-secondary {
+                flex: 1;
+                justify-content: center;
+                padding: 12px 16px;
+                font-size: 0.9rem;
+            }
+            .progress-wrap {
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            .progress-wrap .progress-label {
+                font-size: 0.8rem;
+            }
+            .stats-row {
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+            }
+            .stat-card .stat-value {
+                font-size: 1.2rem;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .stats-row {
+                grid-template-columns: 1fr 1fr;
+            }
+            .row-4col {
+                grid-template-columns: 1fr;
+            }
+            .topic-item {
+                grid-template-columns: 1fr;
+                gap: 4px;
+            }
+            .topic-item .topic-name {
+                grid-column: span 1;
+            }
+            .topic-item .delete-topic {
+                grid-column: span 1;
+                justify-self: end;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="logo"><i data-lucide="layout-template"></i> Jessa Tools</div>
+        <div class="toggle" onclick="toggleMode()" aria-label="Toggle theme"><i data-lucide="moon" id="theme-icon"></i></div>
+    </nav>
+
+    <main class="container">
+        <div class="tool-header">
+            <h1> Revision Plan</h1>
+            <p>Plan your exam review , track topics, priorities, progress, and study schedule</p>
+        </div>
+
+        <div class="main-card">
+            <!-- Plan Name -->
+            <div class="form-group">
+                <label for="planName"><i data-lucide="pencil"></i> Revision Plan Name <span style="font-weight:400;color:var(--text-muted);font-size:0.75rem;">(required for PDF)</span></label>
+                <input type="text" id="planName" placeholder="e.g. My Final Exam Revision Plan" value="Revision Plan" />
+            </div>
+
+            <!-- Stats -->
+            <div class="stats-row">
+                <div class="stat-card total">
+                    <div class="stat-icon"><i data-lucide="list" style="color:var(--primary);width:22px;height:22px;"></i></div>
+                    <div class="stat-label">Total Topics</div>
+                    <div class="stat-value" id="totalTopics">0</div>
+                </div>
+                <div class="stat-card completed">
+                    <div class="stat-icon"><i data-lucide="check-circle" style="color:var(--primary);width:22px;height:22px;"></i></div>
+                    <div class="stat-label">Completed</div>
+                    <div class="stat-value" id="completedTopics">0</div>
+                </div>
+                <div class="stat-card inprogress">
+                    <div class="stat-icon"><i data-lucide="clock" style="color:var(--warning);width:22px;height:22px;"></i></div>
+                    <div class="stat-label">In Progress</div>
+                    <div class="stat-value" id="inprogressTopics">0</div>
+                </div>
+                <div class="stat-card highpriority">
+                    <div class="stat-icon"><i data-lucide="alert-triangle" style="color:var(--danger);width:22px;height:22px;"></i></div>
+                    <div class="stat-label">High Priority</div>
+                    <div class="stat-value" id="highPriorityTopics">0</div>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="progress-wrap">
+                <span class="progress-label"><i data-lucide="trending-up" style="width:18px;height:18px;"></i> Progress</span>
+                <div class="progress-track">
+                    <div class="progress-fill" id="progressFill" style="width:0%;"></div>
+                </div>
+                <span class="progress-text" id="progressText">0%</span>
+            </div>
+
+            <!-- Add Topic -->
+            <hr class="section-divider" />
+            <div class="section-label" style="font-size:1rem;font-weight:700;color:var(--primary);display:flex;align-items:center;gap:8px;">
+                <i data-lucide="plus-circle"></i> Add Topic
+            </div>
+            <div class="add-row">
+                <div class="form-group">
+                    <label for="topicNameInput">Topic Name</label>
+                    <input type="text" id="topicNameInput" placeholder="e.g. Algebra, Photosynthesis, Hamlet" />
+                </div>
+                <div class="form-group">
+                    <label for="topicPriority">Priority</label>
+                    <select id="topicPriority">
+                        <option value="High">🔴 High</option>
+                        <option value="Medium" selected>🟡 Medium</option>
+                        <option value="Low">🟢 Low</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="topicStatus">Status</label>
+                    <select id="topicStatus">
+                        <option value="Not Started">Not Started</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Completed">Completed</option>
+                        <option value="Mastered">Mastered</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="topicDate">Review Date</label>
+                    <input type="date" id="topicDate" />
+                </div>
+                <button class="add-btn" id="addTopicBtn"><i data-lucide="plus"></i> Add</button>
+            </div>
+
+            <!-- Topic List -->
+            <hr class="section-divider" />
+            <div class="list-header">
+                <h3><i data-lucide="clipboard-list"></i> Your Topics <span id="topicCount" style="font-weight:400;color:var(--text-muted);font-size:0.8rem;"></span></h3>
+                <div class="list-actions">
+                    <button id="sortBtn"><i data-lucide="arrow-up-down"></i> Sort</button>
+                    <button id="clearCompletedBtn" class="clear-btn"><i data-lucide="check-double"></i> Clear Done</button>
+                </div>
+            </div>
+            <div id="topicList" class="topic-list">
+                <!-- rendered by JS -->
+            </div>
+
+            <!-- Buttons -->
+            <div class="buttons-row">
+                <button class="btn-primary" id="downloadPdfBtn"><i data-lucide="file-text"></i> Download PDF</button>
+                <button class="btn-secondary" id="resetBtn"><i data-lucide="rotate-ccw"></i> Reset All</button>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        &copy; 2026 Jessa Tools &middot; Designed by <span>Jessa Mae &amp; Muwonge Derrick</span>
+    </footer>
+
+    <script>
+        (function() {
+            'use strict';
+
+            function initIcons() {
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            }
+
+            // ─── theme ───
+            window.toggleMode = function() {
+                document.body.classList.toggle('dark');
+                const icon = document.getElementById('theme-icon');
+                const isDark = document.body.classList.contains('dark');
+                icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+                localStorage.setItem('jessa_theme', isDark ? 'dark' : 'light');
+                initIcons();
+            };
+
+            const savedTheme = localStorage.getItem('jessa_theme');
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark');
+                document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+            } else if (savedTheme === 'light') {
+                document.body.classList.remove('dark');
+            } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.body.classList.add('dark');
+                document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+            }
+
+            // ─── DOM refs ───
+            const planNameInput = document.getElementById('planName');
+            const topicNameInput = document.getElementById('topicNameInput');
+            const topicPriority = document.getElementById('topicPriority');
+            const topicStatus = document.getElementById('topicStatus');
+            const topicDate = document.getElementById('topicDate');
+            const addBtn = document.getElementById('addTopicBtn');
+            const topicListEl = document.getElementById('topicList');
+            const totalTopicsEl = document.getElementById('totalTopics');
+            const completedTopicsEl = document.getElementById('completedTopics');
+            const inprogressTopicsEl = document.getElementById('inprogressTopics');
+            const highPriorityTopicsEl = document.getElementById('highPriorityTopics');
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+            const topicCount = document.getElementById('topicCount');
+            const sortBtn = document.getElementById('sortBtn');
+            const clearCompletedBtn = document.getElementById('clearCompletedBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const downloadBtn = document.getElementById('downloadPdfBtn');
+
+            // ─── state ───
+            let topics = [];
+            let nextId = 0;
+            let sortAsc = true;
+
+            // ─── default date ───
+            function setDefaultDate() {
+                const now = new Date();
+                const year = now.getFullYear();
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const day = String(now.getDate()).padStart(2, '0');
+                const val = `${year}-${month}-${day}`;
+                topicDate.value = val;
+                return val;
+            }
+            setDefaultDate();
+
+            // ─── load from localStorage ───
+            function loadState() {
+                try {
+                    const raw = localStorage.getItem('jessa_revision_plan');
+                    if (raw) {
+                        const data = JSON.parse(raw);
+                        if (Array.isArray(data.topics)) {
+                            topics = data.topics;
+                            nextId = data.nextId || 0;
+                        }
+                        if (data.planName) planNameInput.value = data.planName;
+                        if (typeof data.sortAsc === 'boolean') sortAsc = data.sortAsc;
+                    }
+                } catch (_) { /* ignore */ }
+            }
+
+            function saveState() {
+                try {
+                    localStorage.setItem('jessa_revision_plan', JSON.stringify({
+                        topics: topics,
+                        nextId: nextId,
+                        planName: planNameInput.value,
+                        sortAsc: sortAsc
+                    }));
+                } catch (_) { /* ignore */ }
+            }
+
+            // ─── helpers ───
+            function getStatusLabel(status) {
+                const map = {
+                    'Not Started': 'Not Started',
+                    'In Progress': 'In Progress',
+                    'Completed': 'Completed',
+                    'Mastered': 'Mastered'
+                };
+                return map[status] || status;
+            }
+
+            function getPriorityLabel(priority) {
+                const map = {
+                    'High': '🔴 High',
+                    'Medium': '🟡 Medium',
+                    'Low': '🟢 Low'
+                };
+                return map[priority] || priority;
+            }
+
+            function getStatusClass(status) {
+                const map = {
+                    'Not Started': 'status-notstarted',
+                    'In Progress': 'status-inprogress',
+                    'Completed': 'status-completed',
+                    'Mastered': 'status-mastered'
+                };
+                return map[status] || 'status-notstarted';
+            }
+
+            function getPriorityClass(priority) {
+                const map = {
+                    'High': 'priority-high',
+                    'Medium': 'priority-medium',
+                    'Low': 'priority-low'
+                };
+                return map[priority] || 'priority-medium';
+            }
+
+            // ─── render ───
+            function renderTopics() {
+                const sorted = [...topics];
+                if (sortAsc) {
+                    sorted.sort((a, b) => a.name.localeCompare(b.name));
+                } else {
+                    sorted.sort((a, b) => b.name.localeCompare(a.name));
+                }
+                // stable tie-breaker
+                sorted.sort((a, b) => {
+                    if (a.name === b.name) return a.id - b.id;
+                    return sortAsc ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name);
+                });
+
+                topicListEl.innerHTML = '';
+
+                if (sorted.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'empty-state';
+                    empty.innerHTML = `
+                        <i data-lucide="book-open" style="width:48px;height:48px;margin:0 auto 12px;display:block;opacity:0.3;"></i>
+                        <p>No topics yet. Start planning your revision above!</p>
+                    `;
+                    topicListEl.appendChild(empty);
+                    initIcons();
+                    updateStats();
+                    return;
+                }
+
+                sorted.forEach((item, idx) => {
+                    const div = document.createElement('div');
+                    div.className = 'topic-item';
+                    div.dataset.id = item.id;
+
+                    // Name with index
+                    const nameDiv = document.createElement('div');
+                    nameDiv.className = 'topic-name';
+                    nameDiv.innerHTML = `<span class="topic-index">${idx + 1}.</span> ${escapeHtml(item.name)}`;
+
+                    // Priority dropdown
+                    const prioritySelect = document.createElement('select');
+                    ['High', 'Medium', 'Low'].forEach(p => {
+                        const opt = document.createElement('option');
+                        opt.value = p;
+                        opt.textContent = p;
+                        if (p === item.priority) opt.selected = true;
+                        prioritySelect.appendChild(opt);
+                    });
+                    prioritySelect.addEventListener('change', () => {
+                        item.priority = prioritySelect.value;
+                        renderTopics();
+                        saveState();
+                    });
+
+                    // Status dropdown
+                    const statusSelect = document.createElement('select');
+                    ['Not Started', 'In Progress', 'Completed', 'Mastered'].forEach(s => {
+                        const opt = document.createElement('option');
+                        opt.value = s;
+                        opt.textContent = s;
+                        if (s === item.status) opt.selected = true;
+                        statusSelect.appendChild(opt);
+                    });
+                    statusSelect.addEventListener('change', () => {
+                        item.status = statusSelect.value;
+                        renderTopics();
+                        saveState();
+                    });
+
+                    // Date input
+                    const dateInput = document.createElement('input');
+                    dateInput.type = 'date';
+                    dateInput.value = item.date || '';
+                    dateInput.addEventListener('change', () => {
+                        item.date = dateInput.value;
+                        saveState();
+                    });
+
+                    // Status badge (display only)
+                    const statusBadge = document.createElement('span');
+                    statusBadge.className = `topic-status ${getStatusClass(item.status)}`;
+                    statusBadge.textContent = item.status;
+
+                    // Delete
+                    const del = document.createElement('button');
+                    del.className = 'delete-topic';
+                    del.innerHTML = `<i data-lucide="trash-2" style="width:18px;height:18px;"></i>`;
+                    del.addEventListener('click', () => deleteTopic(item.id));
+
+                    // Build row
+                    div.appendChild(nameDiv);
+                    div.appendChild(prioritySelect);
+                    div.appendChild(statusSelect);
+                    div.appendChild(dateInput);
+                    div.appendChild(statusBadge);
+                    div.appendChild(del);
+
+                    // For mobile, we show the badge and hide the status select on small screens via CSS
+                    // but we keep both for functionality
+
+                    topicListEl.appendChild(div);
+                });
+
+                initIcons();
+                updateStats();
+                saveState();
+            }
+
+            function escapeHtml(str) {
+                if (!str) return '';
+                return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            }
+
+            function updateStats() {
+                const total = topics.length;
+                const completed = topics.filter(t => t.status === 'Completed' || t.status === 'Mastered').length;
+                const inprogress = topics.filter(t => t.status === 'In Progress').length;
+                const highPriority = topics.filter(t => t.priority === 'High').length;
+
+                totalTopicsEl.textContent = total;
+                completedTopicsEl.textContent = completed;
+                inprogressTopicsEl.textContent = inprogress;
+                highPriorityTopicsEl.textContent = highPriority;
+
+                const pct = total === 0 ? 0 : Math.round((completed / total) * 100);
+                progressFill.style.width = pct + '%';
+                progressText.textContent = pct + '%';
+
+                topicCount.textContent = `(${total} topics)`;
+            }
+
+            // ─── actions ───
+            function addTopic() {
+                const name = topicNameInput.value.trim();
+                if (!name) {
+                    topicNameInput.style.borderColor = 'var(--danger)';
+                    setTimeout(() => { topicNameInput.style.borderColor = ''; }, 800);
+                    topicNameInput.focus();
+                    return;
+                }
+                const priority = topicPriority.value;
+                const status = topicStatus.value;
+                const date = topicDate.value || '';
+
+                topics.push({
+                    id: nextId++,
+                    name: name,
+                    priority: priority,
+                    status: status,
+                    date: date
+                });
+
+                topicNameInput.value = '';
+                topicNameInput.focus();
+                renderTopics();
+                // scroll to bottom
+                topicListEl.scrollTop = topicListEl.scrollHeight;
+            }
+
+            function deleteTopic(id) {
+                topics = topics.filter(t => t.id !== id);
+                renderTopics();
+            }
+
+            function clearCompleted() {
+                const before = topics.length;
+                topics = topics.filter(t => t.status !== 'Completed' && t.status !== 'Mastered');
+                if (topics.length !== before) renderTopics();
+            }
+
+            function toggleSort() {
+                sortAsc = !sortAsc;
+                renderTopics();
+            }
+
+            function resetAll() {
+                if (topics.length === 0 && planNameInput.value === 'Revision Plan') return;
+                if (!confirm('Reset everything? This will delete all topics.')) return;
+                topics = [];
+                nextId = 0;
+                planNameInput.value = 'Revision Plan';
+                sortAsc = true;
+                renderTopics();
+                saveState();
+            }
+
+            // ─── PDF export ───
+            function downloadPDF() {
+                const planName = planNameInput.value.trim() || 'Revision Plan';
+                const dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+
+                if (typeof window.jspdf === 'undefined') {
+                    alert('PDF library failed to load. Please check your internet connection.');
+                    return;
+                }
+
+                const total = topics.length;
+                const completed = topics.filter(t => t.status === 'Completed' || t.status === 'Mastered').length;
+                const inprogress = topics.filter(t => t.status === 'In Progress').length;
+                const highPriority = topics.filter(t => t.priority === 'High').length;
+                const pct = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+                const sorted = [...topics];
+                sorted.sort((a, b) => a.name.localeCompare(b.name));
+
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+                const pageWidth = doc.internal.pageSize.getWidth();
+                const margin = 18;
+                let y = 18;
+
+                // Title
+                doc.setFontSize(24);
+                doc.setTextColor(34, 197, 94);
+                doc.text(planName, margin, y);
+                y += 10;
+
+                // Subtitle
+                doc.setFontSize(11);
+                doc.setTextColor(80);
+                doc.text(`Generated: ${dateStr}`, margin, y);
+                const totalStr = `Total: ${total}  ·  Completed: ${completed}  ·  In Progress: ${inprogress}  ·  High Priority: ${highPriority}`;
+                doc.text(totalStr, margin + 60, y);
+                y += 8;
+
+                // divider
+                doc.setDrawColor(34, 197, 94);
+                doc.setLineWidth(0.5);
+                doc.line(margin, y, pageWidth - margin, y);
+                y += 8;
+
+                // Progress
+                doc.setFontSize(11);
+                doc.setTextColor(0);
+                doc.text(`Progress: ${pct}% (${completed}/${total} topics completed)`, margin, y);
+                y += 8;
+
+                if (topics.length === 0) {
+                    doc.setFontSize(11);
+                    doc.setTextColor(150);
+                    doc.text('No topics planned yet.', margin, y);
+                    y += 10;
+                } else {
+                    const tableData = sorted.map((item, i) => [
+                        (i + 1).toString(),
+                        item.name,
+                        item.priority || 'Medium',
+                        item.status || 'Not Started',
+                        item.date || 'Not set'
+                    ]);
+
+                    if (typeof doc.autoTable === 'function') {
+                        doc.autoTable({
+                            startY: y,
+                            head: [
+                                ['#', 'Topic', 'Priority', 'Status', 'Review Date']
+                            ],
+                            body: tableData,
+                            margin: { left: margin },
+                            theme: 'grid',
+                            headStyles: { fillColor: [34, 197, 94], textColor: [255, 255, 255], fontStyle: 'bold' },
+                            styles: { fontSize: 9, cellPadding: 4 },
+                            columnStyles: {
+                                0: { cellWidth: 10, halign: 'center' },
+                                1: { cellWidth: 'auto' },
+                                2: { cellWidth: 25, halign: 'center' },
+                                3: { cellWidth: 30, halign: 'center' },
+                                4: { cellWidth: 30, halign: 'center' }
+                            },
+                            didDrawPage: function(data) {
+                                const pageCount = doc.internal.getNumberOfPages();
+                                for (let i = 1; i <= pageCount; i++) {
+                                    doc.setPage(i);
+                                    doc.setFontSize(8);
+                                    doc.setTextColor(150);
+                                    const footer = 'Jessa Tools · Revision Plan';
+                                    const fw = doc.getTextWidth(footer);
+                                    doc.text(footer, (pageWidth - fw) / 2, doc.internal.pageSize.getHeight() - 8);
+                                }
+                            }
+                        });
+                        y = doc.lastAutoTable.finalY + 12;
+                    } else {
+                        // fallback
+                        doc.setFontSize(9);
+                        doc.setTextColor(0);
+                        const col1 = margin;
+                        const col2 = margin + 14;
+                        const col3 = margin + 70;
+                        const col4 = margin + 105;
+                        const col5 = margin + 140;
+                        let rowY = y;
+
+                        doc.setFont('helvetica', 'bold');
+                        doc.text('#', col1, rowY);
+                        doc.text('Topic', col2, rowY);
+                        doc.text('Priority', col3, rowY);
+                        doc.text('Status', col4, rowY);
+                        doc.text('Date', col5, rowY);
+                        doc.setFont('helvetica', 'normal');
+                        rowY += 6;
+                        doc.setDrawColor(200);
+                        doc.line(margin, rowY - 2, pageWidth - margin, rowY - 2);
+                        rowY += 4;
+
+                        tableData.forEach(row => {
+                            doc.text(row[0], col1, rowY);
+                            doc.text(row[1], col2, rowY);
+                            doc.text(row[2], col3, rowY);
+                            doc.text(row[3], col4, rowY);
+                            doc.text(row[4], col5, rowY);
+                            rowY += 6;
+                            if (rowY > doc.internal.pageSize.getHeight() - 20) {
+                                doc.addPage();
+                                rowY = 20;
+                            }
+                        });
+                        y = rowY + 10;
+                    }
+                }
+
+                // Footer
+                const footerText = 'Generated by Jessa Tools · Revision Plan';
+                doc.setFontSize(8);
+                doc.setTextColor(150);
+                const fw = doc.getTextWidth(footerText);
+                doc.text(footerText, (pageWidth - fw) / 2, doc.internal.pageSize.getHeight() - 10);
+
+                const fileName = planName.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'revision_plan';
+                doc.save(`${fileName}.pdf`);
+            }
+
+            // ─── event binding ───
+            addBtn.addEventListener('click', addTopic);
+            topicNameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') addTopic(); });
+            sortBtn.addEventListener('click', toggleSort);
+            clearCompletedBtn.addEventListener('click', clearCompleted);
+            resetBtn.addEventListener('click', resetAll);
+            downloadBtn.addEventListener('click', downloadPDF);
+            planNameInput.addEventListener('change', saveState);
+
+            // ─── init ───
+            loadState();
+            renderTopics();
+            topicNameInput.focus();
+
+            document.addEventListener('lucide-loaded', initIcons);
+            if (document.readyState === 'complete') {
+                initIcons();
+            } else {
+                window.addEventListener('load', initIcons);
+            }
+
+        })();
+    </script>
+</body>
+</html>
